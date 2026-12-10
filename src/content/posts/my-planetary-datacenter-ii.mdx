@@ -1,0 +1,252 @@
+---
+title: "My Planetary Datacenter II: Regions"
+description: "If my house goes down, my services move to another region and come back on the same addresses. How my homelab became an MPLS network with two regions, and the rebuild that made every service movable."
+image: "./images/planetary-datacenter-ii-topology.webp"
+pubDate: "November 23, 2026"
+expectedReadTime: 15
+tags: ["homelab", "networking", "virtualization", "gitops", "ai"]
+draft: true
+---
+
+import GitControlPlane from "../../components/diagrams/gitControlPlane.astro";
+
+Welcome back to my **_Planetary Datacenter_** series. In [part one](/blog/my-planetary-datacenter) I walked you through the architecture: ZeroTier stretching my VLANs across the planet, Proxmox and TrueNAS at home, Docker Compose on a handful of VMs. Somewhere in there I also made a promise: that in a worst case scenario, _migrating could be done with the click of a button_.
+
+This post is about keeping that promise. Here's the headline:
+
+> If my house goes down, my services move to another region and come back on the same addresses.
+
+That's the thing I want you to take away from this post, so it goes first. The map up top is the whole network as it stands today. The live version is at [dc.nstlopez.com](https://dc.nstlopez.com), and every box and line on it has a hover card.
+
+I've been building this for **4 years** now, one VLAN, one VM and one bad idea at a time. Most of that time went into the network, and this is the post where it finally shows why. I'll also get to how every service became movable, and to the hardlinks that never were. But the network comes first. _Stick around_.
+
+## It's an MPLS Network, Just Built Differently
+
+My homelab is an **MPLS network**. It isn't built out of carrier routers, but every role you'd find in a provider network has a counterpart here:
+
+- **The core** is ZeroTier: an encrypted overlay that every site and every roaming device joins.
+- **The VPLS instances** are the Service and DMZ VLANs from part one, bridged across the core. A guest in any site lands on the same Layer 2 segment as a guest at home.
+- **The provider edge** is the UDM. It terminates the core and both VLANs, owns every gateway, routes seven VLANs and only listens on TCP 80 and 443 from the internet.
+- **The fabric roots** are four geo-distributed roots with a signed root set. They introduce members to each other and punch through NAT, and traffic only relays through them when there's no direct path. Who gets to join is still decided by my own controller in Region 1.
+
+The important consequence: **an address belongs to the VLAN, not to the building**. Keep that in mind, because everything in this post leans on it.
+
+![Region 1: the provider edge, five cells (media, apps, ai, core, edge), the client VLANs, the support guests and the SAN array](./images/planetary-datacenter-ii-region1.webp)
+
+### Region 1: Home
+
+Region 1 is my house: one hypervisor, the SAN array with its own unrouted storage network, and five **cells**: media, apps, ai, core and edge.
+
+Cells are split by _who can reach them_, not by what kind of app they run. More on where that idea came from below. Core holds the platform services everything else leans on, like split-horizon DNS and a private CA whose root stays offline, and it's the only cell on both VLANs. Edge sits alone on the DMZ. Next to the cells are four support guests: the fleet manager that runs both regions' hypervisors from one place, automation, a desktop and a sandbox I only boot on demand. 45 workloads in total.
+
+A workload attaches to the network in one of three ways:
+
+1. **macvlan on a VLAN.** Its own MAC and its own address, and it keeps both even if it moves to another guest. This is the pattern that makes moving things possible, and it's why pinning MACs mattered so much during the migration.
+2. **A private bridge.** Databases, caches and workers live here, reachable only from inside their own guest. Nothing on a VLAN can talk to them.
+3. **A shared namespace.** Six media workloads share the egress gateway's network stack, so they leave through the encrypted exit or not at all.
+
+There's a fourth pattern hiding in the apps cell: a tunnel connector on a private bridge that dials out to the global edge, so one app is reachable from the internet with nothing listening inbound.
+
+![The media and apps cells: an egress gateway with six workloads sharing its namespace behind the private egress, macvlan workloads on the service VLAN, and a tunnel connector on a private bridge dialing out](./images/planetary-datacenter-ii-egress.webp)
+
+### Region 2: Where the House Goes When It Goes Dark
+
+Region 2 is a remote Proxmox site. It's a separate failure domain, and it has two jobs.
+
+The first is watching Region 1 from the outside. Telemetry gets pushed to an observability guest there. It's default-deny and never reaches back into my VLANs.
+
+The second is the one this whole post is about: **Region 2 holds a standby slot for every cell**.
+
+![Region 2's standby cells and the SAN replica: any Region 1 cell restarts here from an async copy of the array, keeping its addresses](./images/planetary-datacenter-ii-failover.webp)
+
+The SAN keeps an async replica in Region 2, and failing over is **automatic**. A third machine holds the deciding vote for quorum, so when Region 1 goes dark, Region 2 still has a majority and takes over on its own. The replica gets promoted, core restarts first so the other cells can find their platform services, and the rest follow. Because the Service and DMZ VLANs ride the core, every workload comes back **on the same address**. Nothing has to be re-pointed. DNS doesn't change. Clients don't notice which building they're talking to.
+
+That's what part one's Layer 2 trick was for all along. Bridging VLANs over ZeroTier looked like a hack back then. It's the failover plan now.
+
+The third site is a messaging PoP. It handles one job on its own, outside both regions, and only joins the core so it can be managed like everything else.
+
+### One Cluster, Two Regions
+
+Both regions' hypervisors are clustered. Region 2 isn't a separate island I have to log into when things go wrong: it's part of the same cluster, managed from the same place, and moving a cell over is a cluster operation, not a rebuild. **Two buildings, one datacenter.**
+
+## A Service Can Only Move If Git Knows Everything About It
+
+Here's the catch with "every cell has a standby slot": a standby slot is only useful if the cell can actually be rebuilt there from what's written down.
+
+So the rule is one sentence:
+
+> If it isn't in Git, it doesn't exist.
+
+Getting there meant putting my Proxmox under Terraform, with an AI coding agent doing most of the typing. That turned into three layers: the machines, the secrets and the workloads.
+
+### Machines: OpenTofu
+
+First, the machines. I put [OpenTofu](https://opentofu.org/) in charge of Proxmox, using the [bpg/proxmox provider](https://registry.terraform.io/providers/bpg/proxmox/latest). The heart of it is a reusable `docker-host` module with cloud-init, Docker and ZeroTier baked in, so every new VM comes out _exactly_ the same. The Proxmox token it uses is scoped down and never touches the repo. A tiny `./tf` wrapper loads it for me, so all I ever type is `./tf plan`.
+
+I didn't want the state living on my laptop either (that's a time bomb), so it lives in [RustFS](https://github.com/rustfs/rustfs), an S3-compatible store I run as a TrueNAS app on my NAS. The bucket is versioned, OpenTofu locks it with its native S3 lockfile, and the key it uses can touch that one bucket and _nothing else_.
+
+There was exactly one real gotcha. Ubuntu 26.04 boots with dracut, and dracut brings the first NIC up with DHCP before cloud-init gets a turn. Cloud-init's rename to `eth0` fails, the static IP never applies, and the VM happily lives on a DHCP lease without complaining. The fix: deterministic MAC addresses derived from each VM ID, plus my own network config. Same ID, same MAC, same interface. In a network where addresses are supposed to follow the workload, that's exactly the behavior you want anyway.
+
+### Secrets: Files, Not a Server
+
+Next, secrets. They started with [OpenBao](https://openbao.org/). The first design gave it a dedicated VM, plus iSCSI so its data could live on the NAS. Every step made sense on its own. Added up, though, it was a secret manager with its own VM, its own storage protocol and its own failure modes. For a homelab, that's _overkill_.
+
+So I moved OpenBao onto the NAS as a TrueNAS app instead, and did it properly: an unseal flow, an audit log and OIDC login through Authentik. It worked!
+
+But SOPS was the better fit, and here's why. A secret manager is a running service, and a running service is a dependency. After a power cut, or a failover, everything that needs a secret has to wait for that service to boot and get unsealed. With [SOPS](https://getsops.io/) and [age](https://age-encryption.org/), the encrypted secrets sit right next to each stack in Git and get decrypted locally at deploy time. Nothing to unseal, nothing to keep alive, and _nothing extra_ to bring up in Region 2.
+
+OpenBao was gone the same evening. Now there are two age keys, mine and a server key on each Docker VM, and every `stack.env` in the repo is encrypted to both.
+
+### Workloads: Git Becomes the Control Plane
+
+With secrets settled, it was time to retire Portainer. I looked at [Doco-CD](https://github.com/kimdre/doco-cd), at a plain script plus Compose, and at the Dokploy/Coolify kind of PaaS. I ended up going with [Komodo](https://komo.do/), which is (finally!) my answer to the _"nice UI plus real GitOps?"_ question I left open at the end of part one.
+
+Here's how it's wired:
+
+- **Komodo Core** runs as a TrueNAS app on the NAS, data on ZFS.
+- **Periphery agents** run on each VM and dial _out_ to Core over the storage network. No listening port.
+- **Stacks are TOML in the repo**, pulled by a ResourceSync from `master`. The repo says what should exist, and Komodo makes it so.
+
+<GitControlPlane />
+
+SOPS and Komodo meet in a single setting, Komodo's `compose_cmd_wrapper`:
+
+```sh
+sops exec-env stack.env '[[COMPOSE_COMMAND]]'
+```
+
+Komodo swaps in whatever Compose command it's about to run, and SOPS hands the decrypted variables to that one process. Nothing hits disk. _In theory_.
+
+Because my first version wrapped `docker compose config` too, and Komodo stores the output of `config` as the stack's "deployed config". So the fully rendered file, with every secret decrypted and interpolated, landed in Komodo's database. Nothing errored. Everything deployed. The only way to catch it was to go look at where the data actually ended up.
+
+The fix was to wrap only `build`, `pull` and `up`. That has a cost: `config` now runs without secrets, so every `${VAR:?}` in a Compose file had to become plain `${VAR}`, and a missing variable no longer fails loudly. Secrets in a database are worse. It's a written rule in the repo now.
+
+### Cells: Split by Who Can Reach It
+
+The obvious way to carve up the VMs is by app type: media here, tools there, AI over there.
+
+The better way is by **exposure**. The question that matters for a VM isn't "what kind of apps live here?" It's "who can reach them?"
+
+So a new `edge` VM, built by OpenTofu, sits on the DMZ only, with no leg on the Services network at all. Every internet-facing stack moved onto it: file transfer, IT tools, a GeoIP service, n8n, a pastebin and a community Telegram bot. That's the edge cell on the map, and the reason the cells look the way they do.
+
+## Why I Trusted the Agent
+
+People keep asking me how much I trusted an agent with my whole network. The honest answer is: **a lot**.
+
+Not because the model is magic. Because of what it was working inside. The topology is drawn. The repo has written rules and documentation for how things are done. The architecture has a clear layout, where every VLAN, cell and VM has one job. When the layout is that clear, there isn't much left for an agent to guess.
+
+That trust still came with two habits, and I'd keep both.
+
+The first: **nothing counts as done until a real request, a real log line or a real job says so.** "The container is healthy" doesn't count. Printing is a good example. CUPS and SANE merged into one `printing` stack, with the USB printer passthrough moved between VMs, and printing from my Mac failed because CUPS had no `ssl` directory to create its certificate in. The test afterwards was a real IPPS print job and a real 75 dpi scan through the scanner web UI's API. Paper came out, an image came back.
+
+The same rule covered the VPN. Sonarr and Radarr now live inside [gluetun](https://github.com/qdm12/gluetun)'s network namespace with qBittorrent and Prowlarr. That's the shared-namespace group from the map: six workloads whose traffic, DNS included, leaves through the VPN or not at all. A Komodo Action, `rotate-vpn`, calls gluetun's control API to cycle the exit IP when it gets rate-limited. Tested: new exit in 9 seconds, nothing restarted.
+
+Even the reverse proxy, which was also the path the agent used to reach the API it was deploying through. The agent redeployed it from inside a single command that triggered the deploy and then polled until the proxy answered again. Deploy took 8 seconds, back 2 seconds later, connection never dropped.
+
+The second habit: **every one of the 25 PRs got an independent Codex review before commit.** A second model, a fresh context, no stake in the diff. Most of the time it found small stuff. The firewall was the exception: we'd drawn a zone-based design for the UDM, and the review found gaps that would have broken the network the moment I applied it. Clients had no rule to reach the internet, the gateway's own DHCP and DNS weren't allowed, and a port map was missing. So the firewall is designed and reviewed, and rolling it out is next.
+
+## Moving Every Stack
+
+The recipe for moving each stack from Portainer to Komodo was boring on purpose:
+
+1. Keep the exact Compose project name, so Docker reuses the existing volumes.
+2. Pin a fixed MAC on every macvlan container, because ZeroTier was silently dropping the random ones Docker generates (the ones starting with `ca:`).
+3. Stop it in Portainer.
+4. Deploy it from Komodo.
+5. Hit every hostname it serves with a real request.
+
+## Owning Git, Too
+
+Once everything lived in Git, where that Git lives started to matter. Given GitHub's recent history, I wanted to own that part as well. So [Forgejo](https://forgejo.org/) now runs on the NAS, installed from the TrueNAS catalog, backed by Postgres, with SSH served straight from the NAS.
+
+## The Hardlinks That Never Were
+
+Right after I thought I was done, a tiny bug pulled a much bigger one out of the floor.
+
+Two items were stuck in Sonarr's queue with "Unable to parse file". An uploader had labelled a _movie_ as an "S01" season pack. Sonarr believed the label and sat there waiting for episodes that release could never contain, and an earlier manual import had already filed the film as an episode, which made it worse.
+
+We fixed it through the API: cleared the queue, blocklisted the release and remapped the file. Later it moved out of Sonarr entirely. It lives in Radarr now, and Jellyfin lists it as what it actually is, a movie.
+
+While digging into that, we found the big one.
+
+### The Layout Was Right. The Storage Wasn't.
+
+In part one I said I use **hardlinks** so a file can live in the downloads folder and the library without doubling the storage cost. My media stack follows the standard layout for this: one `/data` tree with `torrents/` and `media/` side by side, so Sonarr and Radarr can import a finished download as a hard link instead of a copy. All my \*arrs had "Use hardlinks instead of copy" switched on.
+
+But on my NAS, every folder in that tree was its own ZFS dataset. 22 of them. A ZFS dataset is a separate filesystem, and a hard link can't cross filesystems.
+
+So every import silently fell back to a full copy over NFS. Inside the container, the torrents folder and the media folder reported different device IDs. Not one file over 1 MiB, in any category, had a link count above 1. Matching torrent files to library files by size and mtime, 2.87 TiB of the 3.05 TiB in `torrents` was stored twice.
+
+The \*arrs never warn about this. They just copy, and the setting keeps saying "hardlinks".
+
+> The folder layout was correct. The storage underneath quietly broke the layout's one assumption: that everything sits on a single filesystem.
+
+### Why There's No Quick Fix
+
+ZFS can't merge datasets in place, so every byte has to be rewritten. You can't go one category at a time either, because a plain directory can't sit at `media/movies` while a `media` dataset is mounted right above it. So each top-level group (`usenet`, `torrents`, `media`) switches over as one unit.
+
+The plan was a runbook, reviewed and merged as a PR before anything was touched:
+
+1. Copy each group with `rsync -aHAX --numeric-ids` into a staging directory inside the parent dataset, while everything keeps running.
+2. In a short window, with the media stacks stopped from Komodo, run a final sync and then a dry-run rsync that must show zero differences.
+3. Disable the NFS shares, `zfs rename` the old datasets out of the way and `mv` the staging copy into place. That last step is instant, because it's a rename inside one filesystem.
+4. Keep the old datasets as the rollback until the new tree is verified, then destroy them.
+
+Every path stays identical, so no app needs reconfiguring and Jellyfin keeps all of its items.
+
+One rule from that runbook is worth stealing: never use `rsync --inplace` here. After dedup, a library file shares its inode with a torrent that's still seeding, and an in-place write corrupts both.
+
+Space is the real constraint. The pool is two mirrors, 29.1T, starting at 60% used, and staging needs room for a full second copy. So order matters. Torrents go first (3.05T), and their old datasets are destroyed before media starts. Media gets staged one category at a time and deduplicated right after, which frees the torrent copy. The lowest point is about 83% used, with a hard stop at 85%, and the pool should end up around 51%.
+
+The copy reads and writes the same two mirrors, so it crawls along at about 110 MB/s. That's why every group gets staged ahead of time, while everything keeps running.
+
+### The Dedup Tool, and the Review That Saved It
+
+The dedup step is what actually gets the space back. It walks the torrents folder and, for every file, looks for a file in the library with the same size. When it finds one, it compares the two byte by byte. If they're identical, it replaces the torrent's copy with a hard link to the library file, so both paths point at the same data on disk and the duplicate is freed.
+
+The swap has to be safe while torrents are still seeding, so it never deletes first. It creates the hard link under a temporary name, confirms the file is still exactly the one it compared, and only then moves the link over the old copy in a single atomic step. At no point is there a moment where the torrent client finds its file missing.
+
+The first version only compared samples of large files. The Codex review rejected it: two different files that happen to match at the sampled offsets would get merged, and one of them destroyed. It also flagged race conditions. So the final version compares every byte, and checks that each file's inode, size and timestamps are unchanged before and after the comparison, skipping anything that moved.
+
+It has tests for the nasty cases, including a single flipped byte deep inside a 160 MB file and a file that gets replaced between the comparison and the link.
+
+That's the second habit paying off: an AI-written tool with a real data-loss bug, caught by a different AI before it touched a single byte.
+
+### If You're Doing This on TrueNAS
+
+Create `data` as **one** dataset with plain folders inside it. Not a dataset per folder, no matter how tidy that looks in the UI.
+
+Then check from inside a container that both sides really are the same filesystem:
+
+```sh
+stat -c %d /data/torrents /data/media
+```
+
+Two identical numbers means hardlinks can work. Two different numbers means you're paying for every download twice.
+
+## What I'd Tell You to Steal
+
+If you're about to do something similar, with or without an agent:
+
+- **Make addresses belong to the network, not the host.** It's what lets a workload move without anything else changing.
+- **Get everything into Git before you plan a failover.** A standby slot is useless if the thing can't be rebuilt from the repo.
+- **Prefer secrets that are files over secrets that are a service.** One less thing to bring up first.
+- **Keep Compose project names identical** when switching orchestrators, so volumes come along.
+- **Check that your hardlinks are real.** Same device ID on both sides, link counts above 1. The setting being on proves nothing.
+- **Verify with real requests.** "The container is healthy" is not "the app works".
+
+## What's Next: Hardware
+
+Today, the planet looks like this: 20 Docker stacks and 45 workloads across 5 cells, all deployed by Komodo from Git. Three sites on one core, with a standby slot for every cell in Region 2. VMs created by OpenTofu with remote state on the NAS. SOPS for every secret. Portainer retired, six unused VMs deleted, seven dormant stacks removed from the repo and about 15.5 GB of old images pruned.
+
+There's still software work queued: finishing the media merge, the firewall rollout, the SSO rollout and another round of hardening. The difference is that each one is now a pull request.
+
+The real limit now is **hardware**. Region 1 is still one hypervisor and one NAS, and that's what I want to fix next:
+
+- **More hardware, full stop.** {/* TODO: what you're eyeing, and which cells it would take over. */}
+- **Dedicated hardware for AI workflows.** Right now `ai` is a VM sharing the same hypervisor as everything else. AI work deserves its own box.
+- **A UPS.** Region 2 is the plan for when the house really goes down. A UPS is for every time it shouldn't have to: a short power cut shouldn't turn into a failover.
+
+That's probably part three. If you have recommendations for a UPS, or for a box that handles AI workloads well in a homelab, [**let me know**](https://x.com/nstlopez)! I'm always on the lookout.
+
+Thanks for reading!
