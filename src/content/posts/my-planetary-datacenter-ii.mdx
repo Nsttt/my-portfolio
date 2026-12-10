@@ -3,7 +3,7 @@ title: "My Planetary Datacenter II: Regions"
 description: "If my house goes down, my services move to another region and come back on the same addresses. How my homelab became an MPLS network with two regions, and the rebuild that made every service movable."
 image: "./images/planetary-datacenter-ii-topology.webp"
 pubDate: "November 23, 2026"
-expectedReadTime: 15
+expectedReadTime: 12
 tags: ["homelab", "networking", "virtualization", "gitops", "ai"]
 draft: false
 ---
@@ -16,7 +16,7 @@ This post is about keeping that promise. Here's the headline:
 
 That's the thing I want you to take away from this post, so it goes first. The map up top is the whole network as it stands today. The live version is at [dc.nstlopez.com](https://dc.nstlopez.com), and every box and line on it has a hover card.
 
-I've been building this for **4 years** now, one VLAN, one VM and one bad idea at a time. Most of that time went into the network, and this is the post where it finally shows why. I'll also get to how every service became movable, and to the hardlinks that never were. But the network comes first. _Stick around_.
+I've been building this for **4 years** now, one VLAN, one VM and one bad idea at a time. Most of that time went into the network, and this is the post where it finally shows why. I'll also get to how every service became movable. But the network comes first. _Stick around_.
 
 ## It's an MPLS Network, Just Built Differently
 
@@ -181,71 +181,6 @@ The recipe for moving each stack from Portainer to Komodo was boring on purpose:
 
 Once everything lived in Git, where that Git lives started to matter. Given GitHub's recent history, I wanted to own that part as well. So [Forgejo](https://forgejo.org/) now runs on the NAS, installed from the TrueNAS catalog, backed by Postgres, with SSH served straight from the NAS.
 
-## The Hardlinks That Never Were
-
-Right after I thought I was done, a tiny bug pulled a much bigger one out of the floor.
-
-Two items were stuck in Sonarr's queue with "Unable to parse file". An uploader had labelled a _movie_ as an "S01" season pack. Sonarr believed the label and sat there waiting for episodes that release could never contain, and an earlier manual import had already filed the film as an episode, which made it worse.
-
-We fixed it through the API: cleared the queue, blocklisted the release and remapped the file. Later it moved out of Sonarr entirely. It lives in Radarr now, and Jellyfin lists it as what it actually is, a movie.
-
-While digging into that, we found the big one.
-
-### The Layout Was Right. The Storage Wasn't.
-
-In part one I said I use **hardlinks** so a file can live in the downloads folder and the library without doubling the storage cost. My media stack follows the standard layout for this: one `/data` tree with `torrents/` and `media/` side by side, so Sonarr and Radarr can import a finished download as a hard link instead of a copy. All my \*arrs had "Use hardlinks instead of copy" switched on.
-
-But on my NAS, every folder in that tree was its own ZFS dataset. 22 of them. A ZFS dataset is a separate filesystem, and a hard link can't cross filesystems.
-
-So every import silently fell back to a full copy over NFS. Inside the container, the torrents folder and the media folder reported different device IDs. Not one file over 1 MiB, in any category, had a link count above 1. Matching torrent files to library files by size and mtime, 2.87 TiB of the 3.05 TiB in `torrents` was stored twice.
-
-The \*arrs never warn about this. They just copy, and the setting keeps saying "hardlinks".
-
-> The folder layout was correct. The storage underneath quietly broke the layout's one assumption: that everything sits on a single filesystem.
-
-### Why There's No Quick Fix
-
-ZFS can't merge datasets in place, so every byte has to be rewritten. You can't go one category at a time either, because a plain directory can't sit at `media/movies` while a `media` dataset is mounted right above it. So each top-level group (`usenet`, `torrents`, `media`) switches over as one unit.
-
-The plan was a runbook, reviewed and merged as a PR before anything was touched:
-
-1. Copy each group with `rsync -aHAX --numeric-ids` into a staging directory inside the parent dataset, while everything keeps running.
-2. In a short window, with the media stacks stopped from Komodo, run a final sync and then a dry-run rsync that must show zero differences.
-3. Disable the NFS shares, `zfs rename` the old datasets out of the way and `mv` the staging copy into place. That last step is instant, because it's a rename inside one filesystem.
-4. Keep the old datasets as the rollback until the new tree is verified, then destroy them.
-
-Every path stays identical, so no app needs reconfiguring and Jellyfin keeps all of its items.
-
-One rule from that runbook is worth stealing: never use `rsync --inplace` here. After dedup, a library file shares its inode with a torrent that's still seeding, and an in-place write corrupts both.
-
-Space is the real constraint. The pool is two mirrors, 29.1T, starting at 60% used, and staging needs room for a full second copy. So order matters. Torrents go first (3.05T), and their old datasets are destroyed before media starts. Media gets staged one category at a time and deduplicated right after, which frees the torrent copy. The lowest point is about 83% used, with a hard stop at 85%, and the pool should end up around 51%.
-
-The copy reads and writes the same two mirrors, so it crawls along at about 110 MB/s. That's why every group gets staged ahead of time, while everything keeps running.
-
-### The Dedup Tool, and the Review That Saved It
-
-The dedup step is what actually gets the space back. It walks the torrents folder and, for every file, looks for a file in the library with the same size. When it finds one, it compares the two byte by byte. If they're identical, it replaces the torrent's copy with a hard link to the library file, so both paths point at the same data on disk and the duplicate is freed.
-
-The swap has to be safe while torrents are still seeding, so it never deletes first. It creates the hard link under a temporary name, confirms the file is still exactly the one it compared, and only then moves the link over the old copy in a single atomic step. At no point is there a moment where the torrent client finds its file missing.
-
-The first version only compared samples of large files. The Codex review rejected it: two different files that happen to match at the sampled offsets would get merged, and one of them destroyed. It also flagged race conditions. So the final version compares every byte, and checks that each file's inode, size and timestamps are unchanged before and after the comparison, skipping anything that moved.
-
-It has tests for the nasty cases, including a single flipped byte deep inside a 160 MB file and a file that gets replaced between the comparison and the link.
-
-That's the second habit paying off: an AI-written tool with a real data-loss bug, caught by a different AI before it touched a single byte.
-
-### If You're Doing This on TrueNAS
-
-Create `data` as **one** dataset with plain folders inside it. Not a dataset per folder, no matter how tidy that looks in the UI.
-
-Then check from inside a container that both sides really are the same filesystem:
-
-```sh
-stat -c %d /data/torrents /data/media
-```
-
-Two identical numbers means hardlinks can work. Two different numbers means you're paying for every download twice.
-
 ## What I'd Tell You to Steal
 
 If you're about to do something similar, with or without an agent:
@@ -254,14 +189,13 @@ If you're about to do something similar, with or without an agent:
 - **Get everything into Git before you plan a failover.** The replica gets you through a bad day. The repo is what you rebuild from when the replica isn't enough.
 - **Prefer secrets that are files over secrets that are a service.** One less thing to bring up first.
 - **Keep Compose project names identical** when switching orchestrators, so volumes come along.
-- **Check that your hardlinks are real.** Same device ID on both sides, link counts above 1. The setting being on proves nothing.
 - **Verify with real requests.** "The container is healthy" is not "the app works".
 
 ## What's Next: Hardware
 
 Today, the planet looks like this: 20 Docker stacks and 45 workloads across 5 cells, all deployed by Komodo from Git. Three sites on one core, with a standby slot for every cell in Region 2. VMs created by OpenTofu with remote state on the NAS. SOPS for every secret. Portainer retired, six unused VMs deleted, seven dormant stacks removed from the repo and about 15.5 GB of old images pruned.
 
-There's still software work queued: finishing the media merge, the firewall rollout, the SSO rollout and another round of hardening. The difference is that each one is now a pull request.
+There's still software work queued: the firewall rollout, the SSO rollout and another round of hardening. The difference is that each one is now a pull request.
 
 The real limit now is **hardware**. Region 1 is still one hypervisor and one NAS, and that's what I want to fix next:
 
