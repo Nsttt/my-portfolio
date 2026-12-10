@@ -71,7 +71,7 @@ Both regions' hypervisors are clustered. Region 2 isn't a separate island I have
 
 ## A Service Can Only Move If Git Knows Everything About It
 
-Here's the catch with "every cell has a standby slot": a standby slot is only useful if the cell can actually be rebuilt there from what's written down.
+Here's the catch with "every cell has a standby slot": the replica only covers the bad day. If it's broken or gone, the cell has to be rebuilt there from what's written down.
 
 So the rule is one sentence:
 
@@ -95,7 +95,7 @@ So I moved OpenBao onto the NAS as a TrueNAS app instead, and did it properly: a
 
 But SOPS was the better fit, and here's why. A secret manager is a running service, and a running service is a dependency. After a power cut, or a failover, everything that needs a secret has to wait for that service to boot and get unsealed. With [SOPS](https://getsops.io/) and [age](https://age-encryption.org/), the encrypted secrets sit right next to each stack in Git and get decrypted locally at deploy time. Nothing to unseal, nothing to keep alive, and _nothing extra_ to bring up in Region 2.
 
-OpenBao was gone the same evening. Now there are two age keys, mine and a server key on each Docker VM, and every `stack.env` in the repo is encrypted to both.
+OpenBao was gone the same evening, and every `stack.env` in the repo is now encrypted with age.
 
 ### Workloads: Git Becomes the Control Plane
 
@@ -229,7 +229,7 @@ Two identical numbers means hardlinks can work. Two different numbers means you'
 If you're about to do something similar, with or without an agent:
 
 - **Make addresses belong to the network, not the host.** It's what lets a workload move without anything else changing.
-- **Get everything into Git before you plan a failover.** A standby slot is useless if the thing can't be rebuilt from the repo.
+- **Get everything into Git before you plan a failover.** The replica gets you through a bad day. The repo is what you rebuild from when the replica isn't enough.
 - **Prefer secrets that are files over secrets that are a service.** One less thing to bring up first.
 - **Keep Compose project names identical** when switching orchestrators, so volumes come along.
 - **Check that your hardlinks are real.** Same device ID on both sides, link counts above 1. The setting being on proves nothing.
