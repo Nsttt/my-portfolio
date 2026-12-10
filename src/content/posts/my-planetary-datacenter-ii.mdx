@@ -5,10 +5,8 @@ image: "./images/planetary-datacenter-ii-topology.webp"
 pubDate: "November 23, 2026"
 expectedReadTime: 15
 tags: ["homelab", "networking", "virtualization", "gitops", "ai"]
-draft: true
+draft: false
 ---
-
-import GitControlPlane from "../../components/diagrams/gitControlPlane.astro";
 
 Welcome back to my **_Planetary Datacenter_** series. In [part one](/blog/my-planetary-datacenter) I walked you through the architecture: ZeroTier stretching my VLANs across the planet, Proxmox and TrueNAS at home, Docker Compose on a handful of VMs. Somewhere in there I also made a promise: that in a worst case scenario, _migrating could be done with the click of a button_.
 
@@ -107,7 +105,31 @@ Here's how it's wired:
 - **Periphery agents** run on each VM and dial _out_ to Core over the storage network. No listening port.
 - **Stacks are TOML in the repo**, pulled by a ResourceSync from `master`. The repo says what should exist, and Komodo makes it so.
 
-<GitControlPlane />
+```text
+                  git push (my laptop)
+                           │
+                           ▼
+                  infra repo · master
+                           │
+           ┌───────────────┴────────────────┐
+           ▼                                ▼
+ MACHINES: ./tf apply             WORKLOADS: ResourceSync
+           │                                │
+           ▼                                ▼
+ OpenTofu                         Komodo Core
+ docker-host module               on the NAS, data on ZFS
+           │ creates                        ▲ agents dial out
+           ▼                                │
+ Proxmox VMs                      Periphery
+ cloud-init, Docker, ZeroTier     every Docker VM, no open port
+           ┆ state + lock                   │ deploy
+           ▼                                ▼
+ RustFS                           sops exec-env stack.env
+ versioned S3 bucket on the NAS     'docker compose up'
+                                  secrets live for one process
+```
+
+_One push, two paths: OpenTofu builds the machines, Komodo runs what's on them._
 
 SOPS and Komodo meet in a single setting, Komodo's `compose_cmd_wrapper`:
 
