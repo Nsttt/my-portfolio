@@ -105,31 +105,7 @@ Here's how it's wired:
 - **Periphery agents** run on each VM and dial _out_ to Core over the storage network. No listening port.
 - **Stacks are TOML in the repo**, pulled by a ResourceSync from `master`. The repo says what should exist, and Komodo makes it so.
 
-```text
-                  git push (my laptop)
-                           │
-                           ▼
-                  infra repo · master
-                           │
-           ┌───────────────┴────────────────┐
-           ▼                                ▼
- MACHINES: ./tf apply             WORKLOADS: ResourceSync
-           │                                │
-           ▼                                ▼
- OpenTofu                         Komodo Core
- docker-host module               on the NAS, data on ZFS
-           │ creates                        ▲ agents dial out
-           ▼                                │
- Proxmox VMs                      Periphery
- cloud-init, Docker, ZeroTier     every Docker VM, no open port
-           ┆ state + lock                   │ deploy
-           ▼                                ▼
- RustFS                           sops exec-env stack.env
- versioned S3 bucket on the NAS     'docker compose up'
-                                  secrets live for one process
-```
-
-_One push, two paths: OpenTofu builds the machines, Komodo runs what's on them._
+![Git control plane: a git push from my laptop updates the infra repo. One path runs OpenTofu, which creates the Proxmox VMs and keeps its state in RustFS on the NAS. The other path is a Komodo ResourceSync: Komodo Core on the NAS, Periphery agents on every Docker VM dialing out to it, and each deploy wrapped in sops exec-env so secrets live for one process](./images/planetary-datacenter-ii-git-control-plane.webp)
 
 SOPS and Komodo meet in a single setting, Komodo's `compose_cmd_wrapper`:
 
