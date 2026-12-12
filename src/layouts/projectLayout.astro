@@ -1,30 +1,17 @@
 ---
-import dayjs from "dayjs";
+import type { MarkdownHeading } from "astro";
+import type { CollectionEntry } from "astro:content";
+import EntryHeader from "../components/entryHeader.astro";
+import EntryNav from "../components/entryNav.astro";
 import BaseLayout from "./baseLayout.astro";
 
 export interface Props {
-  frontmatter: {
-    title: string;
-    subtitle: string;
-    description: string;
-    pubDate: string;
-    image: {
-      src: string;
-      width: number;
-      height: number;
-      format: "png" | "jpg" | "jpeg" | "tiff" | "webp" | "gif" | "svg" | "avif";
-    };
-    link: string;
-    source: string;
-    tags: string[];
-  };
+  headings: MarkdownHeading[];
+  frontmatter: CollectionEntry<"projects">["data"];
 }
 
-const {
-  frontmatter: { title, subtitle, description, pubDate, image, link, source },
-} = Astro.props;
-
-const formatedDate = dayjs(pubDate).format("MMMM DD, YYYY");
+const { frontmatter, headings } = Astro.props;
+const { title, description, pubDate, image, link, source } = frontmatter;
 const projectLink = link || source;
 const hasDistinctSource = Boolean(source && source !== projectLink);
 const siteUrl = Astro.site ?? new URL("https://nstlopez.com");
@@ -55,20 +42,12 @@ const softwareJsonLd = {
   ogImage={image.src}
   jsonLd={[softwareJsonLd]}
 >
-  <header class="post-header">
-    <h1>{title}</h1>
-    <p class="subheading">{subtitle}</p>
-    <time class="post-meta" datetime={dayjs(pubDate).format("YYYY-MM-DD")}
-      >{formatedDate}</time
-    >
-  </header>
-  <figure class="post-hero-image">
-    <img src={image.src} alt={title} fetchpriority="high" loading="eager" />
-  </figure>
+  <EntryHeader data={frontmatter} headings={headings} />
   <article class="content">
     <div class="button-row">
       <a
-        class="button"
+        class="eu-btn"
+        data-variant="primary"
         target="_blank"
         rel="noreferrer"
         href={projectLink}
@@ -80,7 +59,8 @@ const softwareJsonLd = {
       {
         hasDistinctSource && (
           <a
-            class="button button-ghost"
+            class="eu-btn"
+            data-variant="nominal"
             target="_blank"
             rel="noreferrer"
             href={source}
@@ -94,4 +74,5 @@ const softwareJsonLd = {
     </div>
     <slot />
   </article>
+  <EntryNav />
 </BaseLayout>

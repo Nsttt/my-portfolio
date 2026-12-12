@@ -1,0 +1,59 @@
+<reading-progress
+  class="eu-progress eu-mtr"
+  data-tone="amber"
+  role="progressbar"
+  aria-label="Reading progress"
+  aria-valuenow="0"
+  hidden
+>
+  <div class="eu-prog-track" data-size="sm">
+    <div class="eu-prog-fill eu-mtr-fill"></div>
+  </div>
+</reading-progress>
+
+<script>
+  class ReadingProgress extends HTMLElement {
+    connectedCallback() {
+      const article = document.querySelector("article.content");
+      if (!article) return;
+      const fill = this.querySelector<HTMLElement>(".eu-prog-fill")!;
+      // Stop at the article's last line, not the comments or footer.
+      const update = () => {
+        const end =
+          article.getBoundingClientRect().bottom + scrollY - innerHeight;
+        const ratio = end <= 0 ? 1 : Math.max(0, Math.min(1, scrollY / end));
+        fill.style.width = `${ratio * 100}%`;
+        this.setAttribute("aria-valuenow", String(Math.round(ratio * 100)));
+      };
+      const observer = new ResizeObserver(update);
+      observer.observe(article);
+      window.addEventListener("scroll", update, { passive: true });
+      window.addEventListener("resize", update);
+      this.cleanup = () => {
+        observer.disconnect();
+        window.removeEventListener("scroll", update);
+        window.removeEventListener("resize", update);
+      };
+      update();
+      this.hidden = false;
+    }
+
+    private cleanup?: () => void;
+    disconnectedCallback() {
+      this.cleanup?.();
+    }
+  }
+  customElements.define("reading-progress", ReadingProgress);
+</script>
+
+<style>
+  reading-progress {
+    position: absolute;
+    left: 0;
+    bottom: -6px;
+  }
+  .eu-prog-track {
+    border: 0;
+    background: var(--eu-border-soft);
+  }
+</style>

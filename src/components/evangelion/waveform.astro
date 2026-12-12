@@ -1,0 +1,89 @@
+---
+// EVA Waveform. Reuse a single sine trace and shift it by each strand's
+// phase instead of rasterizing the same signal on every animation frame.
+const period = 240;
+const amplitude = 54;
+const wave = (x: number) => amplitude * Math.sin((x * Math.PI * 2) / period);
+const phase = (radians: number) => (period * radians) / (Math.PI * 2);
+const trace = Array.from({ length: 1 + (period * 4) / 5 }, (_, i) => {
+  const x = i * 5;
+  return `${x},${wave(x).toFixed(1)}`;
+}).join(" ");
+---
+
+<svg class="eu-wf-plot" viewBox="0 -80 560 160" fill="none" aria-hidden="true">
+  <defs>
+    <polyline id="signal" points={trace}></polyline>
+    <path id="cross" d="M-6 0h12M0 -6V6"></path>
+    <pattern id="scale" width="10" height="8" patternUnits="userSpaceOnUse"
+      ><path d="M1 0v5" stroke="currentColor"></path></pattern
+    >
+  </defs>
+  <path d="M0 -72H560 M0 72H560" stroke="currentColor" stroke-width="2"></path>
+  <path d="M0 -72H560v6H0ZM0 72H560v6H0Z" fill="url(#scale)"></path>
+  <g stroke="currentColor" opacity=".55">
+    {
+      Array.from({ length: 4 }, (_, i) =>
+        [-50, 0, 50].map((y) => <use href="#cross" x={(i + 1) * 112} y={y} />),
+      )
+    }
+  </g>
+  <g class="signal" stroke-width="1.5">
+    <g stroke="var(--eu-mint)" opacity=".8">
+      {
+        Array.from({ length: 6 }, (_, i) => (
+          <use href="#signal" x={-phase(1.9 + (i / 5) * 1.25)} />
+        ))
+      }
+    </g>
+    <g stroke="var(--eu-accent)">
+      {
+        Array.from({ length: 11 }, (_, i) => (
+          <use
+            href="#signal"
+            x={-phase((i / 10) * 1.25)}
+            opacity={0.45 + i * 0.055}
+          />
+        ))
+      }
+      {
+        Array.from({ length: 41 }, (_, i) => {
+          const x = i * 20;
+          const a = wave(x);
+          const b = wave(x + phase(1.25));
+          return (
+            <ellipse
+              cx={x}
+              cy={(a + b) / 2}
+              rx="5"
+              ry={Math.max(3, Math.abs(a - b) / 2)}
+              stroke-width="1"
+            />
+          );
+        })
+      }
+    </g>
+  </g>
+</svg>
+
+<style>
+  .eu-wf-plot {
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    color: var(--eu-border);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .signal {
+      animation: sweep 4s linear infinite;
+    }
+  }
+  @keyframes sweep {
+    from {
+      transform: translateX(-240px);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+</style>

@@ -3,20 +3,18 @@ import "../styles/base.css";
 import BaseHead from "../components/baseHead.astro";
 import Footer from "../components/footer.astro";
 import Header from "../components/header.astro";
-import ToggleButton from "../components/toggleButton";
 
 interface Props {
   title?: string | undefined;
   description?: string | undefined;
   ogImage?: string | undefined;
   jsonLd?: Record<string, unknown>[] | undefined;
-  home?: boolean | undefined;
 }
 
-const { title, description, ogImage, jsonLd, home = false } = Astro.props;
+const { title, description, ogImage, jsonLd } = Astro.props;
 ---
 
-<html lang="en">
+<html lang="en" class="dark">
   <head>
     <BaseHead
       title={title}
@@ -26,31 +24,18 @@ const { title, description, ogImage, jsonLd, home = false } = Astro.props;
     />
     <script is:inline>
       const applyTheme = () => {
-        let theme = localStorage.getItem("theme");
-        if (theme !== "light" && theme !== "dark") {
-          theme = window.matchMedia("(prefers-color-scheme: dark)").matches
-            ? "dark"
-            : "light";
-        }
-        document.documentElement.classList.toggle("dark", theme === "dark");
-        localStorage.setItem("theme", theme);
+        document.documentElement.classList.toggle(
+          "dark",
+          localStorage.getItem("theme") !== "light",
+        );
       };
-
       applyTheme();
       document.addEventListener("astro:after-swap", applyTheme);
     </script>
   </head>
-  <body>
+  <body class="eu-shell">
     <a href="#content" class="skip-link">Skip to main content</a>
-    {
-      home ? (
-        <div class="home-theme-toggle">
-          <ToggleButton client:only="solid-js" />
-        </div>
-      ) : (
-        <Header />
-      )
-    }
+    <Header />
     <main id="content" class="site-main">
       <slot />
     </main>

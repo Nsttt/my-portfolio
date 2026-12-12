@@ -1,6 +1,5 @@
 ---
-import { type CollectionEntry, getCollection, render } from "astro:content";
-
+import { getCollection, render, type CollectionEntry } from "astro:content";
 import MarkdownPostLayout from "../../layouts/postLayout.astro";
 
 export const prerender = true;
@@ -17,9 +16,9 @@ interface Props {
   entry: CollectionEntry<"posts">;
 }
 const { entry } = Astro.props;
-const { Content } = await render(entry);
+const { Content, headings } = await render(entry);
 ---
 
-<MarkdownPostLayout frontmatter={entry.data}>
+<MarkdownPostLayout frontmatter={entry.data} headings={headings}>
   <Content />
 </MarkdownPostLayout>

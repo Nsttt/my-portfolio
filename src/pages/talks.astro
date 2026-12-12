@@ -1,8 +1,10 @@
 ---
 import { getCollection } from "astro:content";
+import Waveform from "../components/evangelion/waveform.astro";
 import Search from "../components/search";
 import Timeline from "../components/timeline.astro";
 import BaseLayout from "../layouts/baseLayout.astro";
+import { byNewest } from "../utils/archive";
 
 const categoryLabels = {
   conference: "Conference",
@@ -12,25 +14,25 @@ const categoryLabels = {
   campus: "Campus Session",
 };
 
-const talks = (await getCollection("talks")).sort(
-  (a, b) =>
-    new Date(b.data.pubDate).valueOf() - new Date(a.data.pubDate).valueOf(),
-);
+const talks = (await getCollection("talks")).sort(byNewest);
 ---
 
 <BaseLayout title="Talks" description="All the talks and Workshops I've given.">
-  <div class="page">
-    <h1 class="page-title">Talks</h1>
-
-    <Search
-      client:load
-      placeholder="Search talks..."
-      itemClass="talk-item"
-      containerId="talks-container"
-      toolName="filter_talks"
-      toolDescription="Filter visible talks, workshops, podcasts, and speaking appearances."
-    />
-
+  <div class="page talks">
+    <div class="signal-band">
+      <div>
+        <h1 class="page-title">Talks</h1>
+        <Search
+          client:load
+          placeholder="Search talks..."
+          itemClass="talk-item"
+          containerId="talks-container"
+          toolName="filter_talks"
+          toolDescription="Filter visible talks, workshops, podcasts, and speaking appearances."
+        />
+      </div>
+      <Waveform />
+    </div>
     <Timeline
       id="talks-container"
       itemClass="talk-item"
@@ -55,7 +57,5 @@ const talks = (await getCollection("talks")).sort(
         },
       }))}
     />
-
-    <p id="no-results" class="no-results hidden">No results found</p>
   </div>
 </BaseLayout>

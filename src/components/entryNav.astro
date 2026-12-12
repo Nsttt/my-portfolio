@@ -1,0 +1,88 @@
+---
+// EVA Episode Cards follow the same chronology as the feed, even across collections.
+import dayjs from "dayjs";
+import { entryPath, getArchive } from "../utils/archive";
+
+const entries = await getArchive();
+const current = Astro.url.pathname.replace(/\/$/, "");
+const index = entries.findIndex((entry) => entryPath(entry) === current);
+const neighbors = [
+  {
+    label: "Newer",
+    entry: entries[index - 1],
+    number: entries.length - index + 1,
+  },
+  {
+    label: "Older",
+    entry: entries[index + 1],
+    number: entries.length - index - 1,
+  },
+];
+---
+
+{
+  index >= 0 && entries.length > 1 && (
+    <nav aria-label="More from the archive">
+      {neighbors.map(
+        ({ label, entry, number }) =>
+          entry && (
+            <a class="eu-episode-card" href={`${entryPath(entry)}/`}>
+              <span class="eu-ep-kicker">
+                {label === "Newer" ? "← Newer" : "Older →"}
+                <span>No. {String(number).padStart(2, "0")}</span>
+              </span>
+              <strong>{entry.data.title}</strong>
+              <span class="eu-ep-sub">
+                {dayjs(entry.data.pubDate).format("MMM DD, YYYY")}
+              </span>
+            </a>
+          ),
+      )}
+    </nav>
+  )
+}
+
+<style>
+  nav {
+    display: grid;
+    width: 100%;
+    max-width: var(--layout-content-max-width);
+    padding: 0 var(--space-4) var(--space-8);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: 1rem;
+  }
+  .eu-episode-card {
+    padding: 1.125rem;
+    background: var(--eu-surface);
+    border: 2px solid var(--eu-ink);
+    color: var(--eu-ink);
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    justify-content: space-between;
+  }
+  .eu-episode-card:is(:hover, :focus-visible) {
+    text-decoration: none;
+    border-color: var(--eu-accent);
+    color: var(--eu-accent);
+  }
+  .eu-ep-kicker {
+    display: flex;
+    justify-content: space-between;
+    color: var(--eu-accent);
+    font: 700 1rem/1 var(--eva-telop);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  strong {
+    font: 700 1.85rem/1.05 var(--eva-telop);
+    text-wrap: pretty;
+  }
+  .eu-ep-sub {
+    font: 0.9rem/1 var(--eva-mono);
+    text-transform: uppercase;
+    color: var(--eu-muted);
+    border-top: 1px solid var(--color-border-subtle);
+    padding-top: 0.75rem;
+  }
+</style>

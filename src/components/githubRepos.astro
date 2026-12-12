@@ -58,11 +58,12 @@ const formatStars = (stars: number) =>
           href={`https://github.com/${repo.name}`}
           onclick={trackClick("github_repo_click", { repo: repo.name })}
         >
-          <span class="repo-name">
+          <span class="repo-heading">
             <svg viewBox="0 0 16 16" aria-hidden="true">
               <path d="M2 2.5A2.5 2.5 0 0 1 4.5 0h8.75a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1 0-1.5h1.75v-2h-8a1 1 0 0 0-.71 1.71.75.75 0 0 1-1.07 1.05A2.5 2.5 0 0 1 2 11.5zm10.5-1h-8a1 1 0 0 0-1 1v6.71A2.5 2.5 0 0 1 4.5 9h8zM5 12.25a.25.25 0 0 1 .25-.25h3.5a.25.25 0 0 1 .25.25v3.25a.25.25 0 0 1-.4.2l-1.45-1.09a.25.25 0 0 0-.3 0L5.4 15.7a.25.25 0 0 1-.4-.2z" />
             </svg>
-            {repo.name}
+            <span class="repo-name">{repo.name}</span>
+            <span class="visibility">Public</span>
           </span>
           <span class="repo-description">{repo.description}</span>
           <span class="repo-meta">
@@ -74,7 +75,19 @@ const formatStars = (stars: number) =>
               {repo.language}
             </span>
             {repo.stars !== undefined && (
-              <span>★ {formatStars(repo.stars)}</span>
+              <span title={repo.stars.toLocaleString("en") + " stars"}>
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <path
+                    d="M8 1 10.1 5.55 15 6.17 11.4 9.56 12.32 14.45 8 12.03 3.68 14.45 4.6 9.56 1 6.17 5.9 5.55Z"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.35"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+                {formatStars(repo.stars)}
+                <span class="sr-only"> stars</span>
+              </span>
             )}
           </span>
         </a>
@@ -82,3 +95,91 @@ const formatStars = (stars: number) =>
     ))
   }
 </ul>
+
+<style>
+  .repo-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    margin-top: var(--space-5);
+  }
+  .repo-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    height: 100%;
+    padding: 1rem;
+    border: 1px solid var(--eu-border-soft);
+    border-radius: 6px;
+    background: var(--eu-surface);
+    color: var(--eu-muted);
+    font:
+      0.875rem/1.5 -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      sans-serif;
+  }
+  .repo-card:is(:hover, :focus-visible) {
+    border-color: var(--eu-border);
+    background: var(--eu-surface-2);
+    text-decoration: none;
+  }
+  .repo-heading,
+  .repo-meta,
+  .repo-meta > span {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  svg {
+    width: 1rem;
+    height: 1rem;
+    flex: none;
+    fill: currentColor;
+  }
+  .repo-name {
+    color: var(--eu-accent);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .repo-card:is(:hover, :focus-visible) .repo-name {
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
+  .visibility {
+    color: var(--eu-mint);
+    border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+    border-radius: 1rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    padding-inline: 0.45rem;
+  }
+  .repo-description {
+    flex-grow: 1;
+    color: var(--color-text-primary);
+  }
+  .repo-meta {
+    margin-top: 0.5rem;
+    gap: 1rem;
+    font-size: 0.8125rem;
+  }
+  .repo-meta > span {
+    gap: 0.3rem;
+  }
+  .repo-language {
+    width: 0.75rem;
+    height: 0.75rem;
+    background: var(--language-color);
+    border-radius: 50%;
+  }
+  @media (max-width: 720px) {
+    .repo-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 365px) {
+    .visibility {
+      display: none;
+    }
+  }
+</style>

@@ -25,10 +25,10 @@
     "/blog": {
       "get": {
         "operationId": "listBlogPosts",
-        "summary": "Blog index",
+        "summary": "Archive of writing and projects",
         "responses": {
           "200": {
-            "description": "Blog index HTML"
+            "description": "Chronological archive HTML"
           }
         }
       }
@@ -47,12 +47,13 @@
     "/projects": {
       "get": {
         "operationId": "listProjects",
-        "summary": "Projects index",
+        "summary": "Legacy projects index",
         "responses": {
-          "200": {
-            "description": "Projects index HTML"
+          "301": {
+            "description": "Moved to the shared archive at /blog/"
           }
-        }
+        },
+        "deprecated": true
       }
     },
     "/llms.txt": {

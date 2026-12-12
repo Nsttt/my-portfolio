@@ -1,60 +1,91 @@
 ---
 import { socials } from "../data/socials";
 import { trackClick } from "../utils/posthog";
+import CopyLink from "./evangelion/copyLink.astro";
+import ReadingProgress from "./evangelion/readingProgress.astro";
+import Suica from "./suica.astro";
 import ToggleButton from "./toggleButton";
 
-const pathname = Astro.url.pathname;
-
-// Every page except the home gets a back button to its parent section,
-// e.g. /blog/hello-world/ -> /blog and /talks/ -> /.
-const segments = pathname.split("/").filter(Boolean);
-const backHref =
-  segments.length > 0 ? `/${segments.slice(0, -1).join("/")}` : undefined;
-const backLabel =
-  backHref === "/" ? "home" : (segments.at(-2) ?? "home").replace(/-/g, " ");
+const links = [
+  { href: "/", label: "Home" },
+  { href: "/blog/", label: "Archive" },
+  { href: "/talks/", label: "Talks" },
+  { href: "/rss.xml", label: "RSS" },
+];
+const [section, slug] = Astro.url.pathname.split("/").filter(Boolean);
+const isArchive = section === "blog" || section === "projects";
+const parentPath = isArchive ? "/blog/" : section ? `/${section}/` : "/";
+const parent = links.find(({ href }) => href === parentPath);
 ---
 
 <nav class="topnav" aria-label="Site navigation">
-  {
-    backHref && (
-      <a
-        class="topnav-back"
-        href={backHref}
-        aria-label={`Back to ${backLabel}`}
-        title={`Back to ${backLabel}`}
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M15 5l-7 7 7 7" />
-        </svg>
-      </a>
-    )
-  }
-  <a class="topnav-home" href="/">
-    <img
-      class="pixel-art"
-      src="/images/suica-sprite.gif"
-      alt=""
-      width="42"
-      height="35"
-      loading="eager"
-    />
-    <span>Néstor López</span>
+  <a class="topnav-home" href="/" aria-label="Néstor López home">
+    <Suica />
+    nstlopez
   </a>
+  <div class="topnav-links">
+    {
+      links.map((link) => (
+        <a
+          href={link.href}
+          aria-current={
+            link === parent ? (slug ? "location" : "page") : undefined
+          }
+        >
+          {link.label === "RSS" && (
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+            >
+              <path d="M3 11a10 10 0 0 1 10 10M3 4a17 17 0 0 1 17 17" />
+              <circle cx="5" cy="19" r="1" />
+            </svg>
+          )}
+          {link.label}
+        </a>
+      ))
+    }
+  </div>
   <div class="topnav-social">
     {
       socials.map((social) => (
         <a
           href={social.href}
           aria-label={social.label}
-          title={social.label}
           onclick={trackClick(social.event, { type: "social" })}
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d={social.icon} />
           </svg>
+          <span class="eu-tooltip" aria-hidden="true">
+            {social.label}
+          </span>
         </a>
       ))
     }
   </div>
   <ToggleButton client:only="solid-js" />
+  {isArchive && slug && <ReadingProgress />}
 </nav>
+{
+  slug && parent && (
+    <div class="back-link">
+      <a href={parent.href}>
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          aria-hidden="true"
+        >
+          <path d="M10 5l-7 7 7 7M3 12h18" />
+        </svg>
+        Back to {parent.label}
+      </a>
+      <CopyLink />
+    </div>
+  )
+}

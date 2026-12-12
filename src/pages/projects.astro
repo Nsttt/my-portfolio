@@ -1,48 +1,18 @@
 ---
-import { getCollection } from "astro:content";
-import ImageCard from "../components/imageCard.astro";
-import Search from "../components/search";
-import BaseLayout from "../layouts/baseLayout.astro";
-
-const projects = (await getCollection("projects")).sort(
-  (a, b) =>
-    new Date(b.data.pubDate).valueOf() - new Date(a.data.pubDate).valueOf(),
-);
+// Static fallback for hosts without Cloudflare's _redirects support.
 ---
 
-<BaseLayout title="Projects" description="All my projects.">
-  <div class="page">
-    <h1 class="page-title">Projects</h1>
-
-    <Search
-      client:load
-      placeholder="Search projects..."
-      itemClass="project-item"
-      containerId="projects-container"
-      toolName="filter_projects"
-      toolDescription="Filter visible software projects by title, description, and tags."
-    />
-
-    <ul id="projects-container" class="card-grid" role="list">
-      {
-        projects.map((project) => (
-          <li
-            class="project-item"
-            data-title={project.data.title.toLowerCase()}
-            data-description={project.data.description.toLowerCase()}
-            data-tags={project.data.tags.join(" ").toLowerCase()}
-          >
-            <ImageCard
-              href={`/projects/${project.id}/`}
-              title={project.data.title}
-              image={project.data.image}
-              meta={project.data.subtitle}
-            />
-          </li>
-        ))
-      }
-    </ul>
-
-    <p id="no-results" class="no-results hidden">No results found</p>
-  </div>
-</BaseLayout>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Moved to the archive</title>
+    <link rel="canonical" href={new URL("/blog/", Astro.site)} />
+    <script is:inline>
+      location.replace("/blog/" + location.search + location.hash);
+    </script>
+    <noscript><meta http-equiv="refresh" content="0;url=/blog/" /></noscript>
+  </head>
+  <body>
+    <a href="/blog/">Browse the archive</a>
+  </body>
+</html>

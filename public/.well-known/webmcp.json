@@ -4,15 +4,15 @@
   "description": "Discover and browse Néstor López's writing, projects, and talks.",
   "tools": [
     {
-      "name": "browse_blog_posts",
-      "description": "Browse or search technical blog posts by Néstor López.",
-      "url": "/blog",
+      "name": "browse_archive",
+      "description": "Browse or search Néstor López's writing and projects.",
+      "url": "/blog/",
       "method": "GET",
       "parameters": [
         {
           "name": "q",
           "type": "string",
-          "description": "Optional keyword query for blog post titles, descriptions, and tags.",
+          "description": "Optional keyword or #tag to filter the archive.",
           "required": false,
           "minLength": 1,
           "maxLength": 120
@@ -23,7 +23,7 @@
         "properties": {
           "q": {
             "type": "string",
-            "description": "Optional keyword query for blog post titles, descriptions, and tags.",
+            "description": "Optional keyword or #tag to filter the archive.",
             "minLength": 1,
             "maxLength": 120
           }
@@ -52,34 +52,6 @@
           "q": {
             "type": "string",
             "description": "Optional keyword query for talk titles, venues, categories, and tags.",
-            "minLength": 1,
-            "maxLength": 120
-          }
-        },
-        "additionalProperties": false
-      }
-    },
-    {
-      "name": "browse_projects",
-      "description": "Browse or search software projects and demos by Néstor López.",
-      "url": "/projects",
-      "method": "GET",
-      "parameters": [
-        {
-          "name": "q",
-          "type": "string",
-          "description": "Optional keyword query for project titles, descriptions, and tags.",
-          "required": false,
-          "minLength": 1,
-          "maxLength": 120
-        }
-      ],
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "q": {
-            "type": "string",
-            "description": "Optional keyword query for project titles, descriptions, and tags.",
             "minLength": 1,
             "maxLength": 120
           }

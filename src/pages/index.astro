@@ -1,17 +1,15 @@
 ---
 import { getCollection } from "astro:content";
+import Waveform from "../components/evangelion/waveform.astro";
+import FeedList from "../components/feedList.astro";
 import GithubRepos from "../components/githubRepos.astro";
 import ImageCard from "../components/imageCard.astro";
+import Portrait from "../components/evangelion/portrait.astro";
 import BaseLayout from "../layouts/baseLayout.astro";
+import { byNewest, getArchive } from "../utils/archive";
 
-const byNewest = (a: { data: { pubDate: string } }, b: typeof a) =>
-  new Date(b.data.pubDate).valueOf() - new Date(a.data.pubDate).valueOf();
-const posts = (await getCollection("posts"))
-  .filter((post) => !post.data.draft)
-  .sort(byNewest)
-  .slice(0, 4);
-const talks = (await getCollection("talks")).sort(byNewest).slice(0, 4);
-const projects = (await getCollection("projects")).sort(byNewest).slice(0, 4);
+const entries = await getArchive();
+const talks = (await getCollection("talks")).sort(byNewest);
 const pinnedRepos = [
   {
     name: "module-federation/core",
@@ -52,28 +50,6 @@ const pinnedRepos = [
     stars: 8,
   },
 ];
-const iconNav: { href: string; label: string; icon: string }[] = [
-  {
-    href: "/blog",
-    label: "Blog",
-    icon: "M6 2h9l5 5v15H6zM14 2v6h6M9 13h8M9 17h8",
-  },
-  {
-    href: "/talks",
-    label: "Talks",
-    icon: "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3zM19 10v2a7 7 0 0 1-14 0v-2M12 19v3",
-  },
-  {
-    href: "/projects",
-    label: "Projects",
-    icon: "M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
-  },
-  {
-    href: "/rss.xml",
-    label: "RSS",
-    icon: "M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16M5 19h.01",
-  },
-];
 const faqJsonLd = {
   "@context": "https://schema.org",
   "@type": "FAQPage",
@@ -108,120 +84,62 @@ const faqJsonLd = {
 ---
 
 <BaseLayout
-  title="Néstor's Blog"
-  description="Writing about software architecture, distributed systems, Module Federation, and developer tooling."
+  description="Writing and projects about software architecture, distributed systems, Module Federation, and developer tooling."
   jsonLd={[faqJsonLd]}
-  home
 >
   <article class="homepage">
-    <nav class="icon-nav" aria-label="Explore the site">
-      <ul role="list">
-        {
-          iconNav.map((item) => (
-            <li>
-              <a href={item.href}>
-                <svg
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <path d={item.icon} />
-                </svg>
-                {item.label}
-              </a>
-            </li>
-          ))
-        }
-      </ul>
-    </nav>
-
-    <section class="intro divided">
-      <header>
+    <section class="masthead">
+      <div class="intro">
         <h1 class="greeting">
-          Hi, I'm Néstor
-          <img
-            class="pixel-art"
-            src="/images/suica-sprite.gif"
-            alt=""
-            width="84"
-            height="70"
-            loading="eager"
-          />
+          Hi, I'm
+          <span>Néstor López</span>
         </h1>
-      </header>
-      <p>
-        Software engineer from Spain 🇪🇸 building typesafe, scalable systems. I
-        work on Module Federation and edge infrastructure at <a
-          href="https://zephyr-cloud.io/"
-          target="_blank">Zephyr Cloud</a
-        >.
-      </p>
-      <form
-        class="sr-only"
-        action="/blog"
-        method="get"
-        role="search"
-        aria-label="Search blog posts"
-        tool-name="search_blog_posts"
-        tool-description="Search Néstor López's technical blog posts by keyword."
-      >
-        <label class="sr-only" for="homepage-search">Search blog posts</label>
-        <input
-          id="homepage-search"
-          name="q"
-          type="search"
-          autocomplete="off"
-          placeholder="Search blog posts..."
-          tool-param-description="Keyword query for blog post titles, descriptions, and tags."
-        />
-        <button type="submit">Search</button>
-      </form>
-      <p>Off the clock: homelab tinkering and arcade games.</p>
-      <img
-        class="portrait"
-        src="/images/profile-320.webp"
-        alt="Néstor López"
-        width="160"
-        height="160"
-        loading="eager"
-      />
+        <p>
+          Software engineer from Spain building typesafe, scalable systems. I
+          work on <a href="#open-source">Module Federation</a> and edge infrastructure
+          at <a
+            href="https://zephyr-cloud.io/"
+            target="_blank"
+            rel="noopener noreferrer">Zephyr Cloud</a
+          >.
+        </p>
+        <p>Off the clock: homelab tinkering and arcade games.</p>
+        <form
+          class="search sr-only focus-within:not-sr-only"
+          action="/blog/"
+          method="get"
+          role="search"
+          aria-label="Search the archive"
+          tool-name="search_archive"
+          tool-description="Search Néstor López's writing and projects by keyword or tag."
+        >
+          <label class="sr-only" for="homepage-search">Search the archive</label
+          >
+          <input
+            class="eu-input"
+            id="homepage-search"
+            name="q"
+            type="search"
+            autocomplete="off"
+            placeholder="Search the archive..."
+            tool-param-description="Keyword or #tag for writing and projects."
+          />
+          <button type="submit" class="eu-btn" data-variant="primary"
+            >Search</button
+          >
+        </form>
+      </div>
+      <Portrait />
     </section>
 
-    <section class="divided">
-      <header>
-        <h2>Writing</h2>
-      </header>
-      <p>
-        Long-form posts about software architecture, distributed systems,
-        developer tooling, and the occasional personal detour.
-      </p>
-      <ul class="card-grid" role="list">
-        {
-          posts.map((post) => (
-            <li>
-              <ImageCard
-                href={`/blog/${post.id}/`}
-                title={post.data.title}
-                image={post.data.image}
-                meta={`${post.data.expectedReadTime} min read`}
-                eventName="blog_post_click"
-              />
-            </li>
-          ))
-        }
-      </ul>
-      <p class="see-all">
-        <a href="/blog" data-s:event="view_all_posts">See all posts</a>
-      </p>
+    <section>
+      <FeedList entries={entries.slice(0, 5)} />
     </section>
 
-    <section class="divided">
-      <header>
+    <section>
+      <header class="section-title">
         <h2>Talks</h2>
+        <a href="/talks/" data-s:event="view_all_talks">See all talks</a>
       </header>
       <p>
         I do conference talks and workshops about Module Federation,
@@ -229,11 +147,13 @@ const faqJsonLd = {
       </p>
       <ul class="card-grid" role="list">
         {
-          talks.map((talk) => (
+          talks.slice(0, 4).map((talk) => (
             <li>
               <ImageCard
                 href={`/talks/${talk.id}/`}
                 title={talk.data.title}
+                date={talk.data.pubDate}
+                category={talk.data.category}
                 image={talk.data.mainImage ?? talk.data.images?.[0]}
                 placeholder={talk.data.place.split(",")[0]}
                 meta={talk.data.place}
@@ -243,71 +163,40 @@ const faqJsonLd = {
           ))
         }
       </ul>
-      <p class="see-all">
-        <a href="/talks" data-s:event="view_all_talks">See all talks</a>
-      </p>
     </section>
 
-    <section class="divided">
-      <header>
-        <h2>Projects</h2>
-      </header>
-      <p>
-        Side projects, experiments, and the occasional terrible idea that turned
-        out to work.
-      </p>
-      <ul class="card-grid" role="list">
-        {
-          projects.map((project) => (
-            <li>
-              <ImageCard
-                href={`/projects/${project.id}/`}
-                title={project.data.title}
-                image={project.data.image}
-                meta={project.data.subtitle}
-                eventName="project_click"
-              />
-            </li>
-          ))
-        }
-      </ul>
-      <p class="see-all">
-        <a href="/projects" data-s:event="view_all_projects">See all projects</a
-        >
-      </p>
-    </section>
-
-    <section class="divided">
-      <header>
+    <section id="open-source">
+      <header class="section-title">
         <h2>Open source</h2>
+        <a href="https://github.com/nsttt" data-s:event="view_github"
+          >View GitHub</a
+        >
       </header>
-      <p>
-        Most of my open source time goes into the bundler ecosystem. These are
-        the repositories I spend it in; the rest lives on <a
-          href="https://github.com/nsttt"
-          data-s:event="view_github">GitHub</a
-        >.
-      </p>
+      <p>Most of my open source time goes into the bundler ecosystem.</p>
       <GithubRepos repos={pinnedRepos} />
     </section>
 
-    <section class="divided intro">
-      <header>
-        <h2>Let's talk</h2>
-      </header>
-      <p>
-        I help people and teams through consulting and mentoring. If you want to
-        chat about architecture, infrastructure, or anything in between, grab a
-        slot.
-      </p>
-      <p class="see-all button-row">
-        <a
-          class="button"
-          href="https://cal.com/nstlopez"
-          target="_blank"
-          rel="noopener noreferrer">Book a call</a
-        >
-      </p>
+    <section class="signal-band">
+      <div>
+        <header class="section-title">
+          <h2>Let's talk</h2>
+        </header>
+        <p>
+          I help people and teams through consulting and mentoring. If you want
+          to chat about architecture, infrastructure, or anything in between,
+          grab a slot.
+        </p>
+        <p>
+          <a
+            class="eu-btn"
+            data-variant="primary"
+            href="https://cal.com/nstlopez"
+            target="_blank"
+            rel="noopener noreferrer">Book a call</a
+          >
+        </p>
+      </div>
+      <Waveform />
     </section>
   </article>
 </BaseLayout>

@@ -37,15 +37,18 @@ const errorMessage = getErrorMessage(error);
   description="An unexpected error occurred while processing your request."
 >
   <section class="page error-page">
-    <p class="error-code" aria-hidden="true">500</p>
-    <h1>Server error.</h1>
+    <div class="eu-monolith-card">
+      <span class="eu-mono-top">HTTP</span>
+      <span class="eu-mono-num">500</span>
+      <h1 class="eu-mono-label">Server error</h1>
+    </div>
     <p>{errorMessage}</p>
     <p class="muted">
       Please try again later or contact support if the problem persists.
     </p>
     <div class="button-row">
-      <a class="button" href="/">Go Home</a>
-      <button class="button button-ghost" onclick="window.location.reload()">
+      <a class="eu-btn" data-variant="primary" href="/">Go Home</a>
+      <button class="eu-btn" onclick="window.location.reload()">
         Try Again
       </button>
     </div>

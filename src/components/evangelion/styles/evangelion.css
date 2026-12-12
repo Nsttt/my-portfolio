@@ -1,0 +1,367 @@
+/*! EVA-UI by Soham Waychal · MIT · /eva-ui-LICENSE.txt
+ * Manual install: https://www.ff.bio/ui/evangelion/docs/installation
+ * Selected Original primitives from eva-ui, eva-sync-styles and eva-progress.
+ * Native HTML/Astro and Solid handle state instead of the React bindings.
+ */
+@font-face {
+  font-family: "League Gothic";
+  src: url("/fonts/league-gothic.woff2") format("woff2");
+  font-display: swap;
+}
+
+/* EvaShell: share the blog's dark/light tokens and self-hosted faces. */
+.eu-shell {
+  --eva-telop: var(--font-family-heading);
+  --eva-mono: var(--font-family-meta);
+  --eva-display: "League Gothic";
+  --eu-bg: var(--color-surface-page);
+  --eu-surface: var(--color-surface-band);
+  --eu-surface-2: var(--color-surface-panel);
+  --eu-ink: var(--color-text-bold);
+  --eu-muted: var(--color-text-secondary);
+  --eu-accent: var(--color-link);
+  --eu-accent-ink: var(--color-action-foreground);
+  --eu-border: var(--color-border-control);
+  --eu-border-soft: color-mix(in srgb, var(--eu-accent) 24%, transparent);
+  --eu-mint: #126844;
+  --eu-alert: #ff5846;
+  --eu-alert-lift: #230000;
+  --eu-glow: 0 0 12px color-mix(in srgb, var(--eu-accent) 32%, transparent);
+  --eu-alert-glow: 0 0 14px #e31c1855;
+}
+.dark .eu-shell {
+  --eu-mint: #5ee39b;
+}
+
+/* 02 · Alert */
+.eu-alert {
+  display: grid;
+  grid-template-columns: 10px 1fr;
+  border: 2px solid var(--eu-accent);
+  background: var(--eu-surface);
+}
+.eu-alert-rail {
+  background: var(--eu-accent);
+}
+.eu-alert-body {
+  padding: 11px 14px;
+}
+.eu-alert-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+.eu-alert-title {
+  font:
+    700 15px/1 var(--eva-telop),
+    sans-serif;
+  letter-spacing: 0.06em;
+  color: var(--eu-accent);
+}
+.eu-alert-desc {
+  margin: 0;
+  font:
+    400 12px/1.45 var(--eva-mono),
+    monospace;
+  color: var(--eu-muted);
+}
+
+/* 04 · Badge */
+.eu-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  border: 1.5px solid var(--eu-accent);
+  background: var(--eu-surface);
+  color: var(--eu-accent);
+  font:
+    700 12px/1 var(--eva-telop),
+    sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.eu-badge[data-variant="mint"] {
+  border-color: var(--eu-mint);
+  color: var(--eu-mint);
+}
+
+/* 05 · Button */
+.eu-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 2px solid var(--eu-accent);
+  background: var(--eu-surface);
+  color: var(--eu-accent);
+  font:
+    700 13px/1 var(--eva-telop),
+    sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 100ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.eu-btn[data-variant="primary"] {
+  background: var(--eu-accent);
+  color: var(--eu-accent-ink);
+  box-shadow: var(--eu-glow);
+}
+.eu-btn[data-variant="nominal"] {
+  border-color: var(--eu-mint);
+  color: var(--eu-mint);
+}
+.eu-btn[data-variant="emergency"] {
+  border-color: var(--eu-alert);
+  background: var(--eu-alert);
+  color: var(--eu-alert-lift);
+  box-shadow: var(--eu-alert-glow);
+}
+.eu-btn:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+.eu-btn:hover {
+  text-decoration: none;
+  filter: brightness(1.12);
+}
+@media (prefers-reduced-motion: reduce) {
+  .eu-btn:not(:disabled):active {
+    transform: none;
+  }
+}
+
+/* 06 · Monolith card */
+.eu-monolith-card {
+  padding: 20px 18px;
+  background: #060608;
+  border: 2px solid rgba(230, 228, 222, 0.55);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 196px;
+}
+.eu-mono-top {
+  font:
+    400 11px/1 var(--eva-mono),
+    monospace;
+  color: rgba(230, 228, 222, 0.6);
+  letter-spacing: 0.12em;
+}
+.eu-mono-num {
+  font:
+    400 84px/0.85 var(--eva-display),
+    sans-serif;
+  color: transparent;
+  -webkit-text-stroke: 2px #f4f1ea;
+  letter-spacing: 0.04em;
+}
+.eu-mono-label {
+  width: 100%;
+  text-align: center;
+  padding-top: 8px;
+  border-top: 1.5px solid #e31c18;
+  font:
+    700 17px/1 var(--eva-telop),
+    sans-serif;
+  letter-spacing: 0.18em;
+  color: #f4f1ea;
+}
+
+/* 08 · Collapsible */
+.eu-collapsible {
+  width: 100%;
+  border: 2px solid var(--eu-border);
+  background: var(--eu-surface);
+}
+.eu-coll-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+}
+.eu-coll-title {
+  margin-top: 3px;
+  font:
+    700 17px/1 var(--eva-telop),
+    sans-serif;
+  letter-spacing: 0.06em;
+}
+.eu-coll-panel {
+  border-top: 1px solid var(--eu-border-soft);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Input */
+.eu-input-group {
+  display: flex;
+  align-items: stretch;
+  border: 1.5px solid var(--eu-border);
+  background: var(--eu-bg);
+}
+.eu-input-group .eu-input {
+  border: 0;
+}
+.eu-input {
+  min-width: 0;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1.5px solid var(--eu-border);
+  background: var(--eu-bg);
+  color: var(--eu-ink);
+  font:
+    400 13px/1.4 var(--eva-mono),
+    monospace;
+}
+.eu-input-clear {
+  padding: 0 10px;
+  border: 0;
+  border-left: 1px solid var(--eu-border-soft);
+  background: var(--eu-surface);
+  color: var(--eu-accent);
+  font:
+    400 11px/1 var(--eva-mono),
+    monospace;
+  cursor: pointer;
+}
+
+/* Progress */
+.eu-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+.eu-prog-track {
+  position: relative;
+  width: 100%;
+  height: 12px;
+  border: 1.5px solid var(--eu-border);
+  background: var(--eu-bg);
+  overflow: hidden;
+}
+.eu-prog-fill {
+  height: 100%;
+  transition: width 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.eu-mtr[data-tone="amber"] .eu-mtr-fill {
+  background: var(--eu-accent);
+}
+.eu-mtr .eu-prog-track[data-size="sm"] {
+  height: 6px;
+}
+
+/* Tooltip */
+.eu-tooltip {
+  z-index: 80;
+  max-width: 280px;
+  padding: 7px 10px;
+  font:
+    400 11.5px/1.4 var(--eva-mono),
+    monospace;
+  border: 2px solid var(--eu-accent);
+  background: var(--eu-surface);
+  color: var(--eu-ink);
+  box-shadow: var(--eu-glow);
+}
+
+/* 16 · Segmented Control */
+.eu-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  border: 1.5px solid var(--eu-accent);
+  background: var(--eu-bg);
+}
+.eu-seg-item {
+  padding: 6px 12px;
+  border: 0;
+  border-right: 1px solid var(--eu-border-soft);
+  background: transparent;
+  color: var(--eu-accent);
+  font:
+    700 12px/1 var(--eva-telop),
+    sans-serif;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+.eu-seg-item:last-child {
+  border-right: 0;
+}
+.eu-seg-item:has(input:checked) {
+  background: var(--eu-accent);
+  color: var(--eu-accent-ink);
+}
+
+/* Sync: status plates and stat tiles */
+.eu-sync-part {
+  --sy-frame: var(--eu-accent);
+  --sy-frame-soft: var(--eu-border-soft);
+  --sy-ink: var(--eu-ink);
+  --sy-muted: var(--eu-muted);
+  --sy-out: var(--eu-alert);
+  --sy-out-ink: var(--eu-alert-lift);
+  --sy-mint: var(--eu-mint);
+  --sy-label: var(--eva-telop), sans-serif;
+  --sy-num: var(--eva-display), sans-serif;
+}
+.eu-sync-plate {
+  display: inline-block;
+  padding: 5px 10px 4px;
+  border: 2px solid currentColor;
+  font: 700 15px/1 var(--sy-label);
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+.eu-sync-plate[data-tone="ok"] {
+  color: var(--sy-mint);
+}
+.eu-sync-plate[data-tone="alert"] {
+  color: var(--sy-out-ink);
+  background: var(--sy-out);
+  border-color: var(--sy-out);
+}
+
+.eu-sync-readouts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.eu-sync-ro {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px 9px;
+  min-width: 0;
+}
+.eu-sync-readouts > .eu-sync-ro + .eu-sync-ro {
+  border-left: 1px solid var(--sy-frame-soft);
+}
+.eu-sync-ro-k {
+  color: var(--sy-frame);
+  font: 700 12px/1 var(--sy-label);
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+.eu-sync-ro-v {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  color: var(--sy-ink);
+  font-variant-numeric: tabular-nums;
+}
+.eu-sync-ro-v b {
+  font: 400 40px/1 var(--sy-num);
+  letter-spacing: 0.01em;
+}
+.eu-sync-ro-v small {
+  font: 700 15px/1 var(--sy-label);
+  color: var(--sy-muted);
+}

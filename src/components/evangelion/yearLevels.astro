@@ -1,0 +1,123 @@
+---
+// EVA Level Bars: one cell per published entry, with a link to each year.
+interface Props {
+  groups: Map<number, unknown[]>;
+  prefix: string;
+}
+const { groups, prefix } = Astro.props;
+const max = Math.max(...[...groups.values()].map((items) => items.length));
+---
+
+<div class="eu-mtr-lb">
+  <span class="eu-life-head">Jump to year</span>
+  <nav aria-label="Jump to year" class="eu-mtr-lb-plot">
+    {
+      [...groups].map(([year, items]) => (
+        <a
+          href={`#${prefix}-${year}`}
+          class="eu-life-col"
+          data-year-link={`${prefix}-${year}`}
+        >
+          <span class="eu-life-segs" aria-hidden="true">
+            {Array.from({ length: max }, (_, i) => (
+              <span
+                class="eu-life-seg"
+                data-lit={max - i <= items.length ? "true" : "false"}
+              />
+            ))}
+          </span>
+          <span class="eu-life-lbl">{year}</span>
+          <span class="eu-tooltip">
+            Matches: <span data-count>{items.length}</span>
+          </span>
+        </a>
+      ))
+    }
+  </nav>
+  <slot />
+</div>
+
+<style>
+  .eu-mtr-lb {
+    display: flex;
+    align-items: center;
+    gap: clamp(1rem, 3vw, 2rem);
+    padding: 1.125rem 1.25rem;
+    margin-bottom: 2rem;
+    background: var(--eu-surface);
+    border: 1px solid var(--eu-border);
+  }
+  .eu-life-head {
+    font: 700 1rem/1 var(--eva-telop);
+    color: var(--eu-accent);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .eu-mtr-lb-plot {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(2rem, 1fr));
+    gap: clamp(0.3rem, 1vw, 0.875rem);
+  }
+  .eu-life-col {
+    display: grid;
+    position: relative;
+    gap: 6px;
+    text-align: center;
+    font: 1rem/1 var(--eva-mono);
+    color: var(--eu-ink);
+  }
+  .eu-life-col:not([href]) {
+    color: var(--eu-muted);
+    opacity: 0.6;
+  }
+  .eu-life-col[href]:is(:hover, :focus-visible) {
+    --lit: var(--eu-accent);
+    color: var(--eu-accent);
+    text-decoration: none;
+  }
+  .eu-life-col[href]:is(:hover, :focus-visible) .eu-tooltip {
+    display: block;
+  }
+  .eu-life-segs {
+    display: grid;
+    gap: 2px;
+    min-height: 2.25rem;
+    grid-auto-rows: minmax(2px, 1fr);
+  }
+  .eu-life-seg {
+    background: color-mix(in srgb, var(--eu-mint) 14%, var(--eu-bg));
+  }
+  .eu-life-seg[data-lit="true"] {
+    background: var(--lit, var(--eu-mint));
+  }
+  .eu-tooltip {
+    position: absolute;
+    bottom: calc(100% + 6px);
+    justify-self: center;
+    white-space: nowrap;
+    display: none;
+    pointer-events: none;
+  }
+  @media (max-width: 700px) {
+    .eu-mtr-lb {
+      padding: 0.75rem;
+      justify-content: space-between;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .eu-mtr-lb-plot {
+      order: 1;
+      flex-basis: 100%;
+    }
+    .eu-life-col {
+      font-size: 0.875rem;
+    }
+    .eu-life-col:first-child .eu-tooltip {
+      justify-self: start;
+    }
+    .eu-life-col:last-child .eu-tooltip {
+      justify-self: end;
+    }
+  }
+</style>

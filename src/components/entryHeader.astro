@@ -1,0 +1,83 @@
+---
+import type { MarkdownHeading } from "astro";
+import dayjs from "dayjs";
+import type { ArchiveEntry } from "../utils/archive";
+import ReadMeter from "./evangelion/readMeter.astro";
+import { tagLink } from "../utils/tagLink";
+
+interface Props {
+  data: ArchiveEntry["data"];
+  headings: MarkdownHeading[];
+}
+
+const { data, headings } = Astro.props;
+const { title, image, pubDate, tags } = data;
+const date = dayjs(pubDate);
+const revised_by = "revised_by" in data ? data.revised_by : undefined;
+const sections = headings.filter(({ depth }) => depth === 2);
+---
+
+<header class="post-header">
+  <h1 transition:name="entry-title">{title}</h1>
+  {"subtitle" in data && <p class="subheading">{data.subtitle}</p>}
+  <span class="post-meta">
+    <time datetime={date.format("YYYY-MM-DD")}
+      >{date.format("MMMM DD, YYYY")}</time
+    >
+    {
+      "expectedReadTime" in data && (
+        <>
+          {" "}
+          / <ReadMeter minutes={data.expectedReadTime} />
+        </>
+      )
+    }
+  </span>
+  {
+    revised_by ? (
+      <span class="post-meta">
+        Revised by{" "}
+        {revised_by.map((r, index) => (
+          <>
+            <a href={r.link}>{r.name}</a>
+            {index < revised_by.length - 1 ? ", " : ""}
+          </>
+        ))}
+      </span>
+    ) : null
+  }
+  <div class="post-tags">
+    {
+      tags.map((tag) => (
+        <a class="eu-badge" href={tagLink(tag)}>
+          #{tag}
+        </a>
+      ))
+    }
+  </div>
+  {
+    sections.length > 1 && (
+      <details class="eu-collapsible">
+        <summary class="eu-coll-head">
+          <span class="eu-coll-title">On this page</span>
+          <span class="eu-badge" data-variant="mint">
+            {sections.length} sections
+          </span>
+        </summary>
+        <nav class="eu-coll-panel" aria-label="Page sections">
+          {sections.map(({ slug, text }, index) => (
+            <a href={`#${slug}`}>
+              <span aria-hidden="true">
+                {String(index + 1).padStart(2, "0")}
+              </span>
+              {text}
+            </a>
+          ))}
+        </nav>
+      </details>
+    )
+  }
+</header>
+<figure class="post-hero-image">
+  <img src={image.src} alt={title} fetchpriority="high" loading="eager" />
+</figure>
