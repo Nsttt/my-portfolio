@@ -1,0 +1,134 @@
+<dialog id="image-viewer" aria-label="Enlarged image">
+  <div class="viewport" tabindex="0"></div>
+  <button type="button" class="zoom" aria-label="Zoom in">+</button>
+  <button type="button" class="close" aria-label="Close image">×</button>
+</dialog>
+
+<script>
+  document.addEventListener("astro:page-load", () => {
+    const images = document.querySelectorAll<HTMLImageElement>(
+      ".post-hero-image img, article.content img, .portrait img",
+    );
+    if (!images.length) return;
+
+    const viewer = document.querySelector<HTMLDialogElement>("#image-viewer")!;
+    const viewport = viewer.querySelector<HTMLElement>(".viewport")!;
+    if (viewport.firstElementChild) return;
+
+    const zoom = viewer.querySelector<HTMLButtonElement>(".zoom")!;
+    const close = viewer.querySelector<HTMLButtonElement>(".close")!;
+    const preview = viewport.appendChild(new Image());
+    viewport.onclick = close.onclick = () => viewer.close();
+
+    function setZoom(enlarged: boolean) {
+      viewport.classList.toggle("zoomed", enlarged);
+      zoom.textContent = enlarged ? "−" : "+";
+      zoom.setAttribute("aria-label", enlarged ? "Zoom out" : "Zoom in");
+      if (!enlarged) return;
+      viewport.scrollLeft = (viewport.scrollWidth - viewport.clientWidth) / 2;
+      viewport.scrollTop = (viewport.scrollHeight - viewport.clientHeight) / 2;
+      viewport.focus();
+    }
+
+    zoom.onclick = () => setZoom(!viewport.classList.contains("zoomed"));
+    preview.onload = () => {
+      const ratio = preview.naturalWidth / preview.naturalHeight;
+      preview.style.setProperty("--ratio", String(ratio));
+      zoom.disabled = false;
+    };
+
+    for (const image of images) {
+      if (image.closest("a, button")) continue;
+
+      const trigger = document.createElement("button");
+      trigger.type = "button";
+      trigger.className = "image-zoom";
+      trigger.setAttribute("aria-haspopup", "dialog");
+      trigger.setAttribute("aria-label", `Enlarge ${image.alt || "image"}`);
+      trigger.onclick = () => {
+        setZoom(false);
+        zoom.disabled = true;
+        preview.alt = image.alt;
+        preview.src = image.currentSrc || image.src;
+        viewer.showModal();
+        close.focus();
+      };
+
+      const target = image.closest("picture") ?? image;
+      target.replaceWith(trigger);
+      trigger.appendChild(target);
+    }
+  });
+</script>
+
+<style>
+  :global(.image-zoom) {
+    display: block;
+    max-width: 100%;
+    margin-inline: auto;
+    cursor: zoom-in;
+  }
+
+  :global(.post-hero-image .image-zoom) {
+    width: 100%;
+  }
+
+  :global(.portrait .image-zoom:focus-visible img) {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  :global(html:has(#image-viewer[open])) {
+    overflow: hidden;
+  }
+
+  dialog {
+    margin: auto;
+    max-width: 100%;
+    max-height: 100%;
+    background: transparent;
+  }
+
+  dialog::backdrop {
+    background: rgb(6 4 5 / 94%);
+  }
+
+  .viewport {
+    display: flex;
+    width: 100vw;
+    height: 100dvh;
+    overflow: auto;
+    cursor: zoom-out;
+  }
+
+  .viewport :global(img) {
+    flex: none;
+    margin: auto;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .viewport.zoomed :global(img) {
+    width: min(200vw, 200dvh * var(--ratio));
+    height: auto;
+  }
+
+  button {
+    position: absolute;
+    top: var(--space-3);
+    right: var(--space-3);
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid var(--color-border-control);
+    background: var(--color-surface-page);
+    color: var(--color-link);
+    font: 2rem/1 var(--font-family-meta);
+    cursor: pointer;
+  }
+
+  .zoom {
+    right: 4rem;
+  }
+</style>
