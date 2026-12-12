@@ -1,0 +1,61 @@
+<section class="comments" aria-label="Comments">
+  <template id="post-comments">
+    <giscus-widget
+      repo="Nsttt/blog"
+      repoid="MDEwOlJlcG9zaXRvcnkyOTM4NTk0Mjk="
+      category="Comments"
+      categoryid="DIC_kwDOEYPwZc4CVJ8A"
+      mapping="pathname"
+      strict="0"
+      reactionsenabled="1"
+      inputposition="top"
+      lang="en"
+      loading="lazy"></giscus-widget>
+  </template>
+  <noscript>
+    <a href="https://github.com/Nsttt/blog/discussions/categories/comments"
+      >Browse comments on GitHub</a
+    >
+  </noscript>
+</section>
+
+<script>
+  import "giscus";
+
+  // Giscus reads location.pathname when it connects. Astro swaps the DOM
+  // before changing the URL, so keep the widget inert until navigation ends.
+  document.addEventListener("astro:page-load", () => {
+    const template =
+      document.querySelector<HTMLTemplateElement>("#post-comments");
+    if (!template) return;
+    const widget = template.content.querySelector("giscus-widget")!;
+
+    const root = document.documentElement;
+    const syncTheme = () => {
+      widget.setAttribute(
+        "theme",
+        root.classList.contains("dark") ? "dark" : "light",
+      );
+    };
+    syncTheme();
+    template.replaceWith(widget);
+    const observer = new MutationObserver(syncTheme);
+    observer.observe(root, { attributes: true, attributeFilter: ["class"] });
+    document.addEventListener(
+      "astro:before-swap",
+      () => observer.disconnect(),
+      { once: true },
+    );
+  });
+</script>
+
+<style>
+  .comments {
+    width: 100%;
+    max-width: var(--layout-content-max-width);
+    padding: 0 var(--space-4) var(--space-8);
+  }
+  giscus-widget {
+    display: block;
+  }
+</style>
