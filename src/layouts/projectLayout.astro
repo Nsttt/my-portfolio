@@ -36,12 +36,7 @@ const softwareJsonLd = {
 };
 ---
 
-<BaseLayout
-  title={title}
-  description={description}
-  ogImage={image.src}
-  jsonLd={[softwareJsonLd]}
->
+<BaseLayout title={title} description={description} jsonLd={[softwareJsonLd]}>
   <EntryHeader data={frontmatter} headings={headings} />
   <article class="content">
     <div class="button-row">

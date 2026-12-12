@@ -74,12 +74,7 @@ const eventJsonLd = {
 };
 ---
 
-<BaseLayout
-  title={title}
-  description={description}
-  ogImage={mainImage ? mainImage.src : undefined}
-  jsonLd={[eventJsonLd]}
->
+<BaseLayout title={title} description={description} jsonLd={[eventJsonLd]}>
   <header class="post-header">
     <h1>{title}</h1>
     <p class="subheading">{description}</p>

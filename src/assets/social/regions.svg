@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="360" viewBox="0 0 420 360">
+  <defs>
+    <g id="server" stroke-width="5" fill="#191713">
+      <rect width="146" height="45" rx="4"/>
+      <path d="M19 23h39"/>
+      <circle cx="121" cy="23" r="5"/>
+    </g>
+  </defs>
+  <path d="M96 143v37h228v33m-18-19 18 19 18-19" fill="none" stroke="#f08724" stroke-width="6"/>
+  <g stroke="#f4e8dc">
+    <use href="#server" x="23" y="43"/>
+    <use href="#server" x="23" y="98"/>
+  </g>
+  <g stroke="#f08724">
+    <use href="#server" x="251" y="217"/>
+    <use href="#server" x="251" y="272"/>
+  </g>
+</svg>

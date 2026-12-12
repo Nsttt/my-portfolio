@@ -2,23 +2,22 @@
 import "../styles/base.css";
 import { ClientRouter } from "astro:transitions";
 import { searchInstructions, searchPath } from "../utils/agentSearch";
+import { cardSize, getSocialCards } from "../utils/socialCards";
 import PostHog from "./posthog.astro";
 
 export interface Props {
   title?: string | undefined;
   description?: string | undefined;
-  image?: string | undefined;
+  ogType?: "website" | "article" | undefined;
   jsonLd?: Record<string, unknown>[] | undefined;
 }
-const {
-  title,
-  description,
-  image = "https://nstlopez.com/logo.svg",
-  jsonLd = [],
-} = Astro.props;
+const { title, description, ogType = "website", jsonLd = [] } = Astro.props;
 
 const siteUrl = Astro.site ?? new URL("https://nstlopez.com");
-const socialImageUrl = new URL(image, siteUrl).href;
+const cards = await getSocialCards();
+const card =
+  cards.get(Astro.url.pathname.replace(/\/$/, "")) ?? cards.get("/")!;
+const socialImageUrl = new URL(`/og/${card.hash}.png`, siteUrl).href;
 const pageUrl = Astro.url.href;
 const pageTitle = title ? `${title} | Néstor's Blog` : "Néstor's Blog";
 const pageDescription =
@@ -165,12 +164,16 @@ const structuredDataEntries = graphJsonLd.map((schema) => ({
 <meta name="description" content={pageDescription} />
 
 <!-- Open Graph / Facebook -->
-<meta property="og:type" content="website" />
+<meta property="og:type" content={ogType} />
 <meta property="og:site_name" content="Néstor's Blog" />
 <meta property="og:url" content={Astro.url} />
 <meta property="og:title" content={pageTitle} />
 <meta property="og:description" content={pageDescription} />
 <meta property="og:image" content={socialImageUrl} />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:width" content={String(cardSize.width)} />
+<meta property="og:image:height" content={String(cardSize.height)} />
+<meta property="og:image:alt" content={card.alt} />
 
 <!-- Twitter -->
 <meta name="twitter:card" content="summary_large_image" />
@@ -178,6 +181,7 @@ const structuredDataEntries = graphJsonLd.map((schema) => ({
 <meta name="twitter:title" content={pageTitle} />
 <meta name="twitter:description" content={pageDescription} />
 <meta name="twitter:image" content={socialImageUrl} />
+<meta name="twitter:image:alt" content={card.alt} />
 
 <!-- Search for Agents -->
 <meta name="agent:instructions" content={searchInstructions} />
