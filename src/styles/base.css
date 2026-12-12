@@ -1066,17 +1066,6 @@
     }
   }
 
-  .comments {
-    width: 100%;
-    max-width: var(--layout-content-max-width);
-    padding: 0 var(--space-4) var(--space-8);
-
-    /* The site's CSP blocks the default Giscus stylesheet. */
-    .giscus-frame {
-      width: 100%;
-    }
-  }
-
   /* Footer */
   .site-footer {
     width: 100%;
