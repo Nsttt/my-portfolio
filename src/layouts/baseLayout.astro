@@ -8,11 +8,11 @@ import ImageViewer from "../components/imageViewer.astro";
 interface Props {
   title?: string | undefined;
   description?: string | undefined;
-  ogImage?: string | undefined;
+  ogType?: "website" | "article" | undefined;
   jsonLd?: Record<string, unknown>[] | undefined;
 }
 
-const { title, description, ogImage, jsonLd } = Astro.props;
+const { title, description, ogType, jsonLd } = Astro.props;
 ---
 
 <html lang="en" class="dark">
@@ -20,7 +20,7 @@ const { title, description, ogImage, jsonLd } = Astro.props;
     <BaseHead
       title={title}
       description={description}
-      image={ogImage}
+      ogType={ogType}
       jsonLd={jsonLd}
     />
     <script is:inline>
