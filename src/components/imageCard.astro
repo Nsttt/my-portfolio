@@ -25,7 +25,14 @@ const onclick = eventName ? trackClick(eventName, { title }) : undefined;
   <div class="card-cover">
     {
       image ? (
-        <Image src={image} alt="" width={480} loading="lazy" />
+        <Image
+          src={image}
+          alt=""
+          width={480}
+          widths={[160, 240, 320, 480]}
+          sizes="(max-width: 440px) 27vw, (max-width: 880px) 45vw, min(22vw, 284px)"
+          loading="lazy"
+        />
       ) : (
         <div class="card-placeholder" aria-hidden="true">
           {placeholder ?? title}
