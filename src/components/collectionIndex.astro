@@ -1,0 +1,47 @@
+---
+import dayjs from "dayjs";
+import type { FeedEntry } from "../utils/archive";
+import FeedList from "./feedList.astro";
+import Search from "./search";
+
+interface Props {
+  title: "Archive" | "Talks";
+  entries: FeedEntry[];
+}
+
+const { title, entries } = Astro.props;
+const talks = title === "Talks";
+const tags = new Set(
+  entries.flatMap(({ data }) => data.tags.map((tag) => tag.toLowerCase())),
+);
+const years = new Set(entries.map(({ data }) => dayjs(data.pubDate).year()));
+---
+
+<div class:list={["page", "collection", title.toLowerCase()]}>
+  <div class="masthead">
+    <div class="intro">
+      <h1 class="page-title">{title}</h1>
+    </div>
+    <slot />
+    <Search
+      client:load
+      archiveStats={{
+        count: entries.length,
+        topics: tags.size,
+        years: years.size,
+      }}
+      placeholder="Keyword or #tag…"
+      itemClass="feed-item"
+      containerId="feed"
+      toolName={talks ? "filter_talks" : "filter_archive"}
+      toolDescription={talks
+        ? "Filter talks by title, venue, language, category, or tag."
+        : "Filter writing and projects by title, description, or tag."}
+    />
+  </div>
+  <FeedList
+    entries={entries}
+    groupByYear
+    yearPrefix={talks ? "talks-container" : "year"}
+  />
+</div>

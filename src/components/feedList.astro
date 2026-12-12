@@ -1,7 +1,7 @@
 ---
 import { Image } from "astro:assets";
 import dayjs from "dayjs";
-import { entryPath, type ArchiveEntry } from "../utils/archive";
+import { entryPath, type FeedEntry } from "../utils/archive";
 import { trackClick } from "../utils/posthog";
 import { tagLink } from "../utils/tagLink";
 import CompactSwitch from "./evangelion/compactSwitch.astro";
@@ -9,11 +9,24 @@ import ReadMeter from "./evangelion/readMeter.astro";
 import YearLevels from "./evangelion/yearLevels.astro";
 
 interface Props {
-  entries: ArchiveEntry[];
+  entries: FeedEntry[];
   groupByYear?: boolean;
+  yearPrefix?: string;
 }
-const { entries, groupByYear } = Astro.props;
-const groups = new Map<number, ArchiveEntry[]>();
+const { entries, groupByYear, yearPrefix = "year" } = Astro.props;
+const categoryLabels = {
+  conference: "Conference",
+  meetup: "Meetup",
+  workshop: "Workshop",
+  podcast: "Podcast / Radio",
+  campus: "Campus Session",
+};
+const events = {
+  posts: "blog_post_click",
+  projects: "project_click",
+  talks: "talk_click",
+};
+const groups = new Map<number, FeedEntry[]>();
 for (const entry of entries) {
   const year = groupByYear ? dayjs(entry.data.pubDate).year() : 0;
   if (!groups.has(year)) groups.set(year, []);
@@ -24,7 +37,7 @@ for (const entry of entries) {
 <div id="feed">
   {
     groupByYear ? (
-      <YearLevels groups={groups} prefix="year">
+      <YearLevels groups={groups} prefix={yearPrefix}>
         <CompactSwitch />
       </YearLevels>
     ) : (
@@ -43,7 +56,7 @@ for (const entry of entries) {
     [...groups].map(([year, items]) => (
       <div class="feed-group" data-search-group>
         {groupByYear && (
-          <h2 id={`year-${year}`} class="section-title">
+          <h2 id={`${yearPrefix}-${year}`} class="section-title">
             {year}
           </h2>
         )}
@@ -51,9 +64,19 @@ for (const entry of entries) {
           {items.map((entry) => {
             const { data, collection } = entry;
             const date = dayjs(data.pubDate);
+            const talk = collection === "talks" ? data : undefined;
+            const image =
+              collection === "talks"
+                ? (data.mainImage ?? data.images?.[0])
+                : data.image;
             return (
               <li
                 class="feed-item"
+                data-place={talk?.place.toLowerCase()}
+                data-lang={talk?.lang.toLowerCase()}
+                data-category={
+                  talk && categoryLabels[talk.category].toLowerCase()
+                }
                 data-title={data.title.toLowerCase()}
                 data-description={data.description.toLowerCase()}
                 data-subtitle={
@@ -64,7 +87,13 @@ for (const entry of entries) {
                 data-tags={data.tags.join(",").toLowerCase()}
               >
                 <div class="viewfinder">
-                  <Image src={data.image} alt="" width={360} loading="lazy" />
+                  {image ? (
+                    <Image src={image} alt="" width={360} loading="lazy" />
+                  ) : (
+                    <span class="placeholder" aria-hidden="true">
+                      {talk?.place.split(",")[0]}
+                    </span>
+                  )}
                 </div>
                 <div class="summary">
                   <div class="post-meta">
@@ -72,7 +101,9 @@ for (const entry of entries) {
                       {date.format("MMM DD, YYYY")}
                     </time>
                     <span aria-hidden="true"> / </span>
-                    {collection === "projects" ? (
+                    {collection === "talks" ? (
+                      <span>{categoryLabels[data.category]}</span>
+                    ) : collection === "projects" ? (
                       <span class="project">
                         <svg
                           viewBox="0 0 24 24"
@@ -94,23 +125,26 @@ for (const entry of entries) {
                       class="feed-link"
                       href={`${entryPath(entry)}/`}
                       rel="prefetch"
-                      onclick={trackClick(
-                        collection === "projects"
-                          ? "project_click"
-                          : "blog_post_click",
-                        { title: data.title },
-                      )}
+                      onclick={trackClick(events[collection], {
+                        title: data.title,
+                      })}
                     >
                       {data.title}
                     </a>
                   </h3>
-                  <p>{data.description}</p>
+                  {talk ? (
+                    <p class="venue">
+                      {talk.place} · {talk.lang}
+                    </p>
+                  ) : (
+                    <p>{data.description}</p>
+                  )}
                   <div class="topics">
                     {data.tags.slice(0, 2).map((tag) => (
                       <a
                         class="eu-badge"
                         data-variant="mint"
-                        href={tagLink(tag)}
+                        href={tagLink(tag, talk ? "talks" : "blog")}
                       >
                         #{tag}
                       </a>
@@ -181,7 +215,18 @@ for (const entry of entries) {
       border-width: 0 2px 2px 0;
     }
   }
-  img {
+  .placeholder {
+    display: grid;
+    place-items: center;
+    background: var(--eu-surface);
+    color: var(--eu-ink);
+    font: 700 1rem/1.2 var(--eva-telop);
+    text-align: center;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  img,
+  .placeholder {
     width: 100%;
     aspect-ratio: 1.6;
     object-fit: cover;
@@ -209,6 +254,7 @@ for (const entry of entries) {
   }
   h3 {
     flex-basis: 100%;
+    overflow-wrap: anywhere;
     font: 800 clamp(1.35rem, 1.9vw, 1.65rem) / 1.18 var(--font-family-body);
     letter-spacing: -0.02em;
   }
@@ -288,11 +334,12 @@ for (const entry of entries) {
   }
   @media (max-width: 740px) {
     .feed-item {
-      grid-template-columns: min(25vw, 8rem) 1fr;
+      grid-template-columns: min(25vw, 8rem) minmax(0, 1fr);
       gap: 1rem;
       padding-block: 1.25rem;
     }
-    img {
+    img,
+    .placeholder {
       aspect-ratio: 1.2;
     }
     h3,
@@ -304,7 +351,10 @@ for (const entry of entries) {
       font-size: 0.75rem;
       gap: 0.375rem;
     }
-    p,
+    .venue {
+      font-size: 0.875rem;
+    }
+    p:not(.venue),
     .arrow {
       display: none;
     }

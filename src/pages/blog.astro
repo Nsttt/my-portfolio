@@ -1,8 +1,6 @@
 ---
-import dayjs from "dayjs";
-import FeedList from "../components/feedList.astro";
+import CollectionIndex from "../components/collectionIndex.astro";
 import LogicFlow from "../components/logicFlow.astro";
-import Search from "../components/search";
 import BaseLayout from "../layouts/baseLayout.astro";
 import { getArchive } from "../utils/archive";
 import { tagLink } from "../utils/tagLink";
@@ -27,39 +25,15 @@ const topic = (name: string, query: string) => {
   title="Archive"
   description="Browse Néstor López’s writing and projects by year or topic."
 >
-  <div class="page archive">
-    <div class="masthead">
-      <div class="intro">
-        <h1 class="page-title">Archive</h1>
-      </div>
-      <LogicFlow
-        label="Pick a topic"
-        registers={[
-          topic("AI", "ai"),
-          topic("Infra", "infrastructure"),
-          topic("IoT", "iot"),
-          topic("React", "react"),
-        ]}
-      />
-      <Search
-        client:load
-        archiveStats={{
-          count: entries.length,
-          topics: new Set(
-            entries.flatMap(({ data }) =>
-              data.tags.map((tag) => tag.toLowerCase()),
-            ),
-          ).size,
-          years: new Set(entries.map(({ data }) => dayjs(data.pubDate).year()))
-            .size,
-        }}
-        placeholder="Keyword or #tag…"
-        itemClass="feed-item"
-        containerId="feed"
-        toolName="filter_archive"
-        toolDescription="Filter writing and projects by title, description, or tag."
-      />
-    </div>
-    <FeedList entries={entries} groupByYear />
-  </div>
+  <CollectionIndex title="Archive" entries={entries}>
+    <LogicFlow
+      label="Pick a topic"
+      registers={[
+        topic("AI", "ai"),
+        topic("Infra", "infrastructure"),
+        topic("IoT", "iot"),
+        topic("React", "react"),
+      ]}
+    />
+  </CollectionIndex>
 </BaseLayout>

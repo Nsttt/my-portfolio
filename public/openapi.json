@@ -56,6 +56,28 @@
         "deprecated": true
       }
     },
+    "/.well-known/search": {
+      "get": {
+        "operationId": "searchContent",
+        "summary": "Search writing, projects and talks by keyword or exact #tag",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 120 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ranked results with canonical links",
+            "content": { "text/markdown": { "schema": { "type": "string" } } }
+          },
+          "400": { "description": "Missing or invalid search query" },
+          "503": { "description": "Search index unavailable" }
+        }
+      }
+    },
     "/llms.txt": {
       "get": {
         "operationId": "getLlmsIndex",
