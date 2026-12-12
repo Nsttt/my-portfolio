@@ -1,6 +1,7 @@
 ---
 import "../styles/base.css";
 import { ClientRouter } from "astro:transitions";
+import { searchInstructions, searchPath } from "../utils/agentSearch";
 import PostHog from "./posthog.astro";
 
 export interface Props {
@@ -169,6 +170,14 @@ const structuredDataEntries = graphJsonLd.map((schema) => ({
 <meta property="twitter:title" content={pageTitle} />
 <meta property="twitter:description" content={pageDescription} />
 <meta property="twitter:image" content={image} />
+
+<!-- Search for Agents -->
+<meta name="agent:instructions" content={searchInstructions} />
+<meta
+  name="agent:endpoint"
+  content={`${new URL(searchPath, siteUrl)}?q={query}`}
+/>
+<meta name="agent:method" content="GET" />
 
 <!-- RSS Feed -->
 <link

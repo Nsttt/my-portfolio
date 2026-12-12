@@ -120,6 +120,8 @@ const traces = [
                   >
                     {name}
                   </text>
+                </a>
+                <g aria-hidden="true" pointer-events="none">
                   <rect class="wire" width={width} height={height} />
                   <path class="wire" d={`M${gutter} 0v${height}`} />
                   {Array.from({ length: rows }, (_, row) => {
@@ -159,7 +161,7 @@ const traces = [
                       </g>
                     );
                   })}
-                </a>
+                </g>
               </g>
             );
           })

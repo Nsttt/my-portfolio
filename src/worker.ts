@@ -1,3 +1,10 @@
+import {
+  searchDocuments,
+  searchInstructions,
+  searchPath,
+  type SearchDocument,
+} from "./utils/agentSearch";
+
 const DISCOVERY_LINKS = [
   '</.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json"',
   '</.well-known/openapi.json>; rel="service-desc"; type="application/openapi+json"',
@@ -118,6 +125,10 @@ const htmlToMarkdown = (html: string, requestURL: URL) => {
     "---",
     `title: ${JSON.stringify(title || "Nestor Lopez")}`,
     `url: ${JSON.stringify(requestURL.href)}`,
+    "agent:",
+    `  instructions: ${JSON.stringify(searchInstructions)}`,
+    `  endpoint: "${requestURL.origin}${searchPath}?q={query}"`,
+    '  method: "GET"',
     description ? `description: ${JSON.stringify(description)}` : undefined,
     "---",
     "",
@@ -134,6 +145,7 @@ const withDiscoveryHeaders = (request: Request, response: Response) => {
 
   headers.set("Link", DISCOVERY_LINKS);
   headers.set("Content-Signal", "ai-train=no, search=yes, ai-input=yes");
+  if (isHTML(response)) headers.append("Vary", "Accept");
   if (contentType) {
     headers.set("Content-Type", contentType);
   }
@@ -151,7 +163,7 @@ const markdownResponse = async (request: Request, response: Response) => {
   const headers = new Headers(response.headers);
 
   headers.set("Content-Type", "text/markdown; charset=utf-8");
-  headers.set("Vary", "Accept");
+  headers.append("Vary", "Accept");
   headers.set("Link", DISCOVERY_LINKS);
   headers.set("Content-Signal", "ai-train=no, search=yes, ai-input=yes");
   headers.set("X-Markdown-Tokens", String(markdown.split(/\s+/).filter(Boolean).length));
@@ -164,8 +176,59 @@ const markdownResponse = async (request: Request, response: Response) => {
   });
 };
 
+// Keep the index out of the browser bundle. Only search requests read it.
+async function search(request: Request, env: Env) {
+  const url = new URL(request.url);
+  if (request.method !== "GET") {
+    return new Response("Method not allowed", {
+      status: 405,
+      headers: { Allow: "GET" },
+    });
+  }
+  const query = url.searchParams.get("q")?.trim();
+  if (!query || query.length > 120 || /[\r\n]/.test(query)) {
+    return new Response("Use ?q= with 1–120 characters on one line.", {
+      status: 400,
+    });
+  }
+
+  const index = await env.ASSETS.fetch(new URL("/search-index.json", url));
+  if (
+    !index.ok ||
+    !index.headers.get("content-type")?.includes("application/json")
+  ) {
+    return new Response("Search index unavailable", {
+      status: 503,
+      headers: { "Retry-After": "60" },
+    });
+  }
+
+  const documents = (await index.json()) as SearchDocument[];
+  const matches = searchDocuments(documents, query);
+  const lines = matches.map(
+    ({ title, url, description }) => `- [${title}](${url}): ${description}`,
+  );
+  // Keep the caller's text literal, not a Markdown link or inline HTML.
+  const label = JSON.stringify(query).replace(/[<>[\]\\`*_]/g, "\\$&");
+  const heading = `# Search results for: ${label}`;
+  return new Response(
+    `${heading}\n\n${lines.join("\n") || "No results found."}\n`,
+    {
+      headers: {
+        "Content-Type": "text/markdown; charset=utf-8",
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "no-store",
+        "X-Robots-Tag": "noindex",
+      },
+    },
+  );
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
+    if (new URL(request.url).pathname === searchPath) {
+      return withDiscoveryHeaders(request, await search(request, env));
+    }
     const response = await env.ASSETS.fetch(request);
 
     if (wantsMarkdown(request) && isHTML(response)) {

@@ -155,7 +155,7 @@ export default function Search(props: SearchProps) {
             input.focus();
           }}
         >
-          CLR
+          Clear
         </button>
       </div>
       <Show when={stats()}>

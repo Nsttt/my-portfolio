@@ -1,61 +1,18 @@
 ---
 import { getCollection } from "astro:content";
+import CollectionIndex from "../components/collectionIndex.astro";
 import Waveform from "../components/evangelion/waveform.astro";
-import Search from "../components/search";
-import Timeline from "../components/timeline.astro";
 import BaseLayout from "../layouts/baseLayout.astro";
 import { byNewest } from "../utils/archive";
-
-const categoryLabels = {
-  conference: "Conference",
-  meetup: "Meetup",
-  workshop: "Workshop",
-  podcast: "Podcast / Radio",
-  campus: "Campus Session",
-};
 
 const talks = (await getCollection("talks")).sort(byNewest);
 ---
 
-<BaseLayout title="Talks" description="All the talks and Workshops I've given.">
-  <div class="page talks">
-    <div class="signal-band">
-      <div>
-        <h1 class="page-title">Talks</h1>
-        <Search
-          client:load
-          placeholder="Search talks..."
-          itemClass="talk-item"
-          containerId="talks-container"
-          toolName="filter_talks"
-          toolDescription="Filter visible talks, workshops, podcasts, and speaking appearances."
-        />
-      </div>
-      <Waveform />
-    </div>
-    <Timeline
-      id="talks-container"
-      itemClass="talk-item"
-      items={talks.map((talk) => ({
-        href: `/talks/${talk.id}/`,
-        title: talk.data.title,
-        date: talk.data.pubDate,
-        meta: [
-          categoryLabels[talk.data.category],
-          talk.data.place,
-          talk.data.lang,
-        ].join(" · "),
-        image: talk.data.mainImage ?? talk.data.images?.[0],
-        placeholder: talk.data.place.split(",")[0],
-        searchData: {
-          title: talk.data.title.toLowerCase(),
-          description: talk.data.description.toLowerCase(),
-          place: talk.data.place.toLowerCase(),
-          lang: talk.data.lang.toLowerCase(),
-          category: talk.data.category.toLowerCase(),
-          tags: talk.data.tags.join(" ").toLowerCase(),
-        },
-      }))}
-    />
-  </div>
+<BaseLayout
+  title="Talks"
+  description="Browse Néstor López’s talks, workshops, and interviews by year or topic."
+>
+  <CollectionIndex title="Talks" entries={talks}>
+    <Waveform />
+  </CollectionIndex>
 </BaseLayout>
