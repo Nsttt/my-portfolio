@@ -3,6 +3,7 @@ import "../styles/base.css";
 import BaseHead from "../components/baseHead.astro";
 import Footer from "../components/footer.astro";
 import Header from "../components/header.astro";
+import ImageViewer from "../components/imageViewer.astro";
 
 interface Props {
   title?: string | undefined;
@@ -40,5 +41,6 @@ const { title, description, ogImage, jsonLd } = Astro.props;
       <slot />
     </main>
     <Footer />
+    <ImageViewer />
   </body>
 </html>
