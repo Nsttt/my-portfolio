@@ -14,8 +14,8 @@ export default function ToggleButton() {
 
   return (
     <div class="theme-toggle">
-      <fieldset aria-label="Colour theme">
-        <label title="Light mode">
+      <fieldset class="eu-seg" aria-label="Colour theme">
+        <label class="eu-seg-item" title="Light mode">
           <input
             type="radio"
             name="theme"
@@ -34,7 +34,7 @@ export default function ToggleButton() {
             />
           </svg>
         </label>
-        <label title="Dark mode">
+        <label class="eu-seg-item" title="Dark mode">
           <input
             type="radio"
             name="theme"

@@ -29,7 +29,7 @@ const config: AstroUserConfig = {
     },
   },
   integrations: [
-    sitemap(),
+    sitemap({ filter: (page) => new URL(page).pathname !== "/projects/" }),
     prefetch(),
     mdx(),
     solidJs(),

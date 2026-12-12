@@ -1,0 +1,45 @@
+---
+// EvaMeter, segmented variant. One lit cell per minute, capped at 15.
+interface Props {
+  minutes: number;
+}
+const { minutes } = Astro.props;
+---
+
+<span class="eu-mtr">
+  <span aria-hidden="true" class="eu-mtr-cells">
+    {
+      Array.from({ length: 15 }, (_, i) => (
+        <span class="eu-mtr-cell" data-lit={i < minutes || undefined} />
+      ))
+    }
+  </span>
+  {minutes} min read
+</span>
+
+<style>
+  .eu-mtr {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    gap: 0.6em;
+  }
+  .eu-mtr-cells {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 3px;
+    gap: 2px;
+    height: 0.8em;
+  }
+  .eu-mtr-cell {
+    background: var(--eu-border-soft);
+  }
+  .eu-mtr-cell[data-lit] {
+    background: var(--eu-accent);
+  }
+  @media (max-width: 740px) {
+    .eu-mtr-cells {
+      display: none;
+    }
+  }
+</style>

@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
+import { entryPath, getArchive } from "../utils/archive";
 
 type SitemapEntry = {
   path: string;
@@ -51,29 +52,18 @@ const renderURL = (baseURL: URL, entry: SitemapEntry) => {
 
 export const GET: APIRoute = async ({ site }) => {
   const baseURL = site ?? new URL("https://nstlopez.com");
-  const [posts, projects, talks] = await Promise.all([
-    getCollection("posts", ({ data }) => !data.draft),
-    getCollection("projects"),
+  const [archive, talks] = await Promise.all([
+    getArchive(),
     getCollection("talks"),
   ]);
 
-  const contentEntries: SitemapEntry[] = [
-    ...posts.map((post) => ({
-      path: `/blog/${post.id}/`,
-      lastmod: toLastmodDate(post.data.pubDate),
-      changefreq: "monthly" as const,
-    })),
-    ...projects.map((project) => ({
-      path: `/projects/${project.id}/`,
-      lastmod: toLastmodDate(project.data.pubDate),
-      changefreq: "monthly" as const,
-    })),
-    ...talks.map((talk) => ({
-      path: `/talks/${talk.id}/`,
-      lastmod: toLastmodDate(talk.data.pubDate),
-      changefreq: "monthly" as const,
-    })),
-  ];
+  const contentEntries: SitemapEntry[] = [...archive, ...talks].map(
+    (entry) => ({
+      path: `${entryPath(entry)}/`,
+      lastmod: toLastmodDate(entry.data.pubDate),
+      changefreq: "monthly",
+    }),
+  );
 
   const indexLastmod = latestDate(contentEntries);
   const entries: SitemapEntry[] = [
@@ -91,12 +81,6 @@ export const GET: APIRoute = async ({ site }) => {
     },
     {
       path: "/talks/",
-      lastmod: indexLastmod,
-      changefreq: "monthly",
-      priority: "0.8",
-    },
-    {
-      path: "/projects/",
       lastmod: indexLastmod,
       changefreq: "monthly",
       priority: "0.8",

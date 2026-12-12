@@ -2,6 +2,7 @@
 import type { ImageMetadata } from "astro";
 import { Image } from "astro:assets";
 import dayjs from "dayjs";
+import YearLevels from "./evangelion/yearLevels.astro";
 
 export interface TimelineItem {
   href: string;
@@ -35,6 +36,7 @@ const toDataAttributes = (data: Record<string, string> = {}) =>
 ---
 
 <div id={id} class="timeline">
+  <YearLevels groups={years} prefix={id} />
   {
     [...years].map(([year, yearItems]) => (
       <section
@@ -42,7 +44,9 @@ const toDataAttributes = (data: Record<string, string> = {}) =>
         aria-labelledby={`${id}-${year}`}
         data-search-group
       >
-        <h2 id={`${id}-${year}`}>{year}</h2>
+        <h2 class="section-title" id={`${id}-${year}`}>
+          {year}
+        </h2>
         <ul class="timeline-list" role="list">
           {yearItems.map((item) => (
             <li class={itemClass} {...toDataAttributes(item.searchData)}>

@@ -7,14 +7,17 @@ import BaseLayout from "../layouts/baseLayout.astro";
   description="The page you're looking for doesn't exist."
 >
   <section class="page error-page">
-    <p class="error-code" aria-hidden="true">404</p>
-    <h1>Page not found.</h1>
+    <div class="eu-monolith-card">
+      <span class="eu-mono-top">HTTP</span>
+      <span class="eu-mono-num">404</span>
+      <h1 class="eu-mono-label">Page not found</h1>
+    </div>
     <p class="muted">
       The page you're looking for doesn't exist or has been moved.
     </p>
     <div class="button-row">
-      <a class="button" href="/">Go Home</a>
-      <a class="button button-ghost" href="/blog">Browse Blog</a>
+      <a class="eu-btn" data-variant="primary" href="/">Go Home</a>
+      <a class="eu-btn" href="/blog/">Browse archive</a>
     </div>
   </section>
 </BaseLayout>

@@ -40,8 +40,7 @@ const stripContext = (schema: Record<string, unknown>) => {
   return node;
 };
 const breadcrumbNames: Record<string, string> = {
-  blog: "Blog",
-  projects: "Projects",
+  blog: "Archive",
   talks: "Talks",
 };
 const titleFromSlug = (slug: string) =>
@@ -63,14 +62,19 @@ const breadcrumbJsonLd =
             item: siteUrl.toString(),
           },
           ...pathSegments.map((segment, index) => {
-            const path = `/${pathSegments.slice(0, index + 1).join("/")}/`;
+            const parent =
+              index === 0 && segment === "projects" ? "blog" : segment;
+            const path =
+              index === 0
+                ? `/${parent}/`
+                : `/${pathSegments.slice(0, index + 1).join("/")}/`;
             const isCurrentPage = index === pathSegments.length - 1;
 
             return {
               "@type": "ListItem",
               position: index + 2,
               name:
-                breadcrumbNames[segment] ??
+                breadcrumbNames[parent] ??
                 (isCurrentPage && title ? title : titleFromSlug(segment)),
               item: new URL(path, siteUrl).href,
             };

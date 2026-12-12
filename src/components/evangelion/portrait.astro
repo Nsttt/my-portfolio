@@ -1,0 +1,120 @@
+<figure class="portrait">
+  <svg class="dial" viewBox="0 0 600 400" fill="none" aria-hidden="true">
+    <defs>
+      <pattern
+        id="screen-dots"
+        width="12"
+        height="12"
+        patternUnits="userSpaceOnUse"
+      >
+        <circle cx="6" cy="6" r="1" fill="currentColor" opacity=".36"></circle>
+      </pattern>
+    </defs>
+    <path d="M0 26H600V380H0Z" fill="url(#screen-dots)"></path>
+    <g stroke="currentColor">
+      <path
+        d="M0 56V26H30 M570 26H600V56 M600 350V380H570 M30 380H0V350"
+        stroke-width="3"></path>
+      <path d="M0 203H600 M300 0V400" opacity=".5" stroke-dasharray="4 5"
+      ></path>
+      <path d="M20 203h24m-12-12v24 M556 203h24m-12-12v24" stroke-width="2"
+      ></path>
+      <circle cx="300" cy="203" r="190" opacity=".55"></circle>
+      {
+        Array.from({ length: 60 }, (_, i) => (
+          <path
+            d={i % 5 === 0 ? "M300 13v16" : "M300 13v7"}
+            stroke-width={i % 5 === 0 ? 3 : 1.5}
+            transform={`rotate(${i * 6} 300 203)`}
+          />
+        ))
+      }
+    </g>
+    <circle cx="300" cy="203" r="166" fill="#f57b1b"></circle>
+    <path class="hand" d="M300 12l-8-12h16z" fill="currentColor"></path>
+  </svg>
+  <img
+    src="/images/profile-print.webp"
+    width="780"
+    height="836"
+    alt="Néstor López"
+    fetchpriority="high"
+  />
+  <figcaption>
+    <local-time hidden>
+      <span class="sr-only">Néstor’s local time:</span>
+      <time></time>
+    </local-time>
+  </figcaption>
+</figure>
+
+<script>
+  const madrid = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Madrid",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+  class LocalTime extends HTMLElement {
+    private timer?: number;
+    connectedCallback() {
+      const clock = this.querySelector("time")!;
+      const portrait = this.closest("figure")!;
+      const update = () => {
+        const now = new Date();
+        clock.dateTime = now.toISOString();
+        clock.textContent = madrid.format(now);
+        portrait.style.setProperty("--minute", now.getUTCMinutes() * 6 + "deg");
+        this.timer = window.setTimeout(update, 60000 - (now.getTime() % 60000));
+      };
+      update();
+      this.hidden = false;
+    }
+    disconnectedCallback() {
+      clearTimeout(this.timer);
+    }
+  }
+  customElements.define("local-time", LocalTime);
+</script>
+
+<style>
+  .portrait {
+    position: relative;
+    width: min(100%, 38rem);
+    aspect-ratio: 3 / 2;
+    justify-self: center;
+    color: var(--eu-accent);
+  }
+  .dial {
+    width: 100%;
+  }
+  .hand {
+    transform-origin: 300px 203px;
+    transform: rotate(var(--minute));
+  }
+  .portrait:has(local-time[hidden]) .hand {
+    display: none;
+  }
+  img {
+    position: absolute;
+    height: 95%;
+    width: auto;
+    bottom: 5%;
+    left: 16%;
+  }
+  local-time:not([hidden]) {
+    position: absolute;
+    bottom: 9%;
+    left: 3%;
+    display: flex;
+    align-items: center;
+    padding: 0.3em 0.55em;
+    color: var(--eu-bg);
+    background-color: var(--eu-accent);
+    font: 700 clamp(0.875rem, 1.5vw, 1.125rem) / 1 var(--eva-telop);
+    letter-spacing: 0.05em;
+  }
+  time {
+    font: 1.1em/1 var(--eva-mono);
+  }
+</style>

@@ -1,41 +1,17 @@
 ---
-import dayjs from "dayjs";
+import type { MarkdownHeading } from "astro";
+import type { CollectionEntry } from "astro:content";
+import EntryHeader from "../components/entryHeader.astro";
+import EntryNav from "../components/entryNav.astro";
 import BaseLayout from "./baseLayout.astro";
 
 export interface Props {
-  frontmatter: {
-    title: string;
-    description: string;
-    pubDate: string;
-    expectedReadTime: number;
-    image: {
-      src: string;
-      width: number;
-      height: number;
-      format: "png" | "jpg" | "jpeg" | "tiff" | "webp" | "gif" | "svg" | "avif";
-    };
-    revised_by?:
-      | {
-          name: string;
-          link: string;
-        }[]
-      | undefined;
-    tags: string[];
-  };
+  headings: MarkdownHeading[];
+  frontmatter: CollectionEntry<"posts">["data"];
 }
 
-const {
-  frontmatter: {
-    title,
-    description,
-    pubDate,
-    expectedReadTime,
-    image,
-    revised_by,
-  },
-} = Astro.props;
-
-const formatedDate = dayjs(pubDate).format("MMMM DD, YYYY");
+const { frontmatter, headings } = Astro.props;
+const { title, description, pubDate, image } = frontmatter;
 const siteUrl = Astro.site ?? new URL("https://nstlopez.com");
 const personId = new URL("#person", siteUrl).href;
 const organizationId = new URL("#organization", siteUrl).href;
@@ -66,32 +42,11 @@ const articleJsonLd = {
   ogImage={image.src}
   jsonLd={[articleJsonLd]}
 >
-  <header class="post-header">
-    <h1 transition:name={title}>{title}</h1>
-    <span class="post-meta">
-      <time datetime={dayjs(pubDate).format("YYYY-MM-DD")}>{formatedDate}</time>
-      &middot; {`${expectedReadTime.toString()} min read`}
-    </span>
-    {
-      revised_by ? (
-        <span class="post-meta">
-          Revised by{" "}
-          {revised_by.map((r, index) => (
-            <>
-              <a href={r.link}>{r.name}</a>
-              {index < revised_by.length - 1 ? ", " : ""}
-            </>
-          ))}
-        </span>
-      ) : null
-    }
-  </header>
-  <figure class="post-hero-image">
-    <img src={image.src} alt={title} fetchpriority="high" loading="eager" />
-  </figure>
+  <EntryHeader data={frontmatter} headings={headings} />
   <article class="content">
     <slot />
   </article>
+  <EntryNav />
   <div class="giscus comments"></div>
   <script>
     const theme = localStorage.getItem("theme") ?? "dark";
