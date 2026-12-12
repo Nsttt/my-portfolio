@@ -88,7 +88,14 @@ for (const entry of entries) {
               >
                 <div class="viewfinder">
                   {image ? (
-                    <Image src={image} alt="" width={360} loading="lazy" />
+                    <Image
+                      src={image}
+                      alt=""
+                      width={360}
+                      widths={[128, 192, 256, 360]}
+                      sizes="(max-width: 740px) min(25vw, 8rem), 190px"
+                      loading="lazy"
+                    />
                   ) : (
                     <span class="placeholder" aria-hidden="true">
                       {talk?.place.split(",")[0]}
