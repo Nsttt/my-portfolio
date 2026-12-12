@@ -1,0 +1,39 @@
+---
+title: "Enclo"
+subtitle: "Local Linux sandboxes for coding agents"
+description: "Give Codex or Claude Code a Linux microVM on your own machine to clone repositories, install dependencies and run tests without mounting your files."
+pubDate: "2026-12-11T14:56:00Z"
+image: "./images/enclo.svg"
+link: "https://enclo.nstlopez.com/"
+source: "https://github.com/Nsttt/enclo"
+tags: ["rust", "virtualization", "linux", "mcp", "ai"]
+---
+
+I built Enclo so I could send my coding agent a link to a repo and ask it to reproduce a bug. I wanted the agent to be able to run somebody else's install script without giving that script access to my SSH keys.
+
+Enclo is written in Rust. It gives the agent a set of tools over MCP and gives each sandbox its own Linux kernel and disk. The first time the agent calls `run`, Enclo boots a microVM running Wolfi Linux. Later commands use the same VM, so everything the agent installed is still there when it runs the tests.
+
+No host directories are mounted. If I want to test a change I haven't committed, the agent can use `push` to copy the project into the VM. It can edit that copy without touching my checkout. The [isolation applies to code running in the VM](https://enclo.nstlopez.com/guide/limitations). The agent itself keeps its usual permissions on the host.
+
+## One install, two builds
+
+My favorite feature is being able to [clone a sandbox's disk](https://enclo.nstlopez.com/guide/sandboxes). I used it to check whether this site could build offline while keeping the agent connected to the internet.
+
+We installed the dependencies for [this revision of the site](https://github.com/Nsttt/blog/tree/2805bec0d821438035ccf5ee7bf9224671273089) once, shut down the sandbox and made two copies. We disabled networking on one and ran `pnpm build` in both.
+
+![Two Enclo VMs cloned from one disk each built 48 pages. The online VM got HTTP 403 and the offline VM got a DNS error. Both rendered 83,635 stars for Vite.](./images/enclo.svg)
+
+Both builds gave Vite exactly 83,635 stars on [my homepage](/#open-source). The offline VM couldn't resolve GitHub's hostname. The online one hit GitHub's API rate limit. We managed to test both [fallback paths](https://github.com/Nsttt/blog/blob/2805bec0d821438035ccf5ee7bf9224671273089/src/components/githubRepos.astro#L21-L40) in one go.
+
+## Try Enclo
+
+On an Apple silicon Mac, install Enclo with Homebrew and run `enclo setup` to connect your agent. The [quickstart](https://enclo.nstlopez.com/guide/quickstart) also covers Linux and Windows.
+
+```sh
+brew install nsttt/enclo/enclo
+enclo setup
+```
+
+Start a new session in Codex or Claude Code and try this prompt.
+
+> Clone https://github.com/Nsttt/blog in an Enclo sandbox and install the dependencies with pnpm. Shut it down and make two copies of its disk, one with internet access and one without. Run pnpm build in each. Compare the GitHub cards in dist/index.html.

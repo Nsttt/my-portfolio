@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="670" viewBox="0 0 1280 670">
+  <defs>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.25" fill="#404345"/></pattern>
+    <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 8L8 0" stroke="#828484" stroke-width="1.8"/></pattern>
+    <g id="server" stroke="#f4f3ec" stroke-width="3.5" stroke-linejoin="round" fill="#141617">
+      <path d="M0 0h150v108H0z"/>
+      <path d="M0 0l44 -36h150L150 0Z" fill="#333638"/>
+      <path d="M150 0l44 -36V72l-44 36Z" fill="url(#hatch)"/>
+      <path d="M20 23h110M20 88h50" stroke="#949696"/>
+      <path d="M40 -14h88m-78 -8h88" stroke="#949696" stroke-width="2.5"/>
+      <path d="M116 88h14" stroke="#a3e6ba" stroke-width="7"/>
+    </g>
+    <g id="star"><path d="M0 -21 6 -7 22 -6 10 5 14 21 0 12 -14 21 -10 5 -22 -6 -6 -7Z" fill="#ffb060"/></g>
+  </defs>
+  <rect width="1280" height="670" fill="#141617"/>
+  <rect x="38" y="152" width="1204" height="478" fill="url(#grid)"/>
+  <g font-family="Helvetica Neue,Arial,sans-serif" fill="#f4f3ec">
+    <text x="60" y="104" font-size="82" font-weight="bold" letter-spacing="-3">enclo</text>
+    <text x="1218" y="95" text-anchor="end" font-size="41" font-weight="500">One install, two builds</text>
+    <path d="M60 140H1220" stroke="#8c8d89" stroke-width="2"/>
+    <g stroke="#ffb060" stroke-width="4" fill="none">
+      <path d="M287 369H405V258H542M405 369V503H542"/>
+      <path d="M528 246l14 12-14 12M528 491l14 12-14 12"/>
+      <circle cx="405" cy="369" r="6" fill="#ffb060"/>
+    </g>
+    <g transform="translate(78 298)" stroke="#f4f3ec" stroke-width="3.5">
+      <path d="M0 26v102a94 26 0 0 0 188 0V26" fill="#141617"/>
+      <ellipse cx="94" cy="26" rx="94" ry="26" fill="#333638"/>
+      <path d="M0 61a94 26 0 0 0 188 0M0 95a94 26 0 0 0 188 0" fill="none"/>
+      <path d="M26 61l16 4M26 96l16 4M26 130l16 4" stroke="#ffb060" stroke-width="6"/>
+    </g>
+    <use href="#server" x="577" y="203"/><use href="#server" x="577" y="448"/>
+    <g font-family="Menlo,monospace" font-size="26">
+      <text x="172" y="507" text-anchor="middle" font-weight="bold">blog/</text>
+      <text x="172" y="542" text-anchor="middle" fill="#b9bdbb">node_modules/</text>
+      <text x="652" y="268" text-anchor="middle" font-weight="bold">ONLINE</text>
+      <text x="652" y="513" text-anchor="middle" font-weight="bold">OFFLINE</text>
+      <text x="850" y="224" fill="#d2d3d0">HTTP 403</text>
+      <text x="850" y="469" fill="#d2d3d0">EAI_AGAIN</text>
+      <text x="850" y="317" fill="#a3e6ba">48 pages built</text>
+      <text x="850" y="562" fill="#a3e6ba">48 pages built</text>
+    </g>
+    <g font-size="39"><text x="850" y="280">Vite</text><text x="850" y="525">Vite</text></g><g font-size="56" font-weight="bold">
+      <use href="#star" x="974" y="265"/><text x="1014" y="284">83,635</text>
+      <use href="#star" x="974" y="510"/><text x="1014" y="529">83,635</text>
+    </g>
+  </g>
+</svg>
